@@ -1,0 +1,13 @@
+# dependencies
+node_modules/
+
+# secrets (Supabase keys, Razorpay keys) — never commit
+.env
+.env.*
+!.env.example
+
+# build output / caches
+app/.expo/
+app/dist/
+*.log
+.DS_Store

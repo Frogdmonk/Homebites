@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600">
+  <title>HomeBite mascot part: Head (face, ears, nose)</title>
+  <g id="head"><circle cx="121" cy="240" r="16" fill="#DDA16F" stroke="#2A1A2B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="279" cy="240" r="16" fill="#DDA16F" stroke="#2A1A2B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M117,234 Q111,241 118,248" fill="none" stroke="#B97F50" stroke-width="4" stroke-linecap="round"/><path d="M283,234 Q289,241 282,248" fill="none" stroke="#B97F50" stroke-width="4" stroke-linecap="round"/><ellipse cx="200" cy="232" rx="80" ry="76" fill="#DDA16F" stroke="#2A1A2B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M195,260 Q200,264 205,260" fill="none" stroke="#B97F50" stroke-width="3.5" stroke-linecap="round"/></g>
+</svg>

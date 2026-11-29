@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600">
+  <title>HomeBite mascot part: Turmeric apron</title>
+  <g id="apron"><path d="M156,398 L244,398 L250,486 Q250,500 236,500 L164,500 Q150,500 150,486 Z" fill="#F2A900"/><path d="M156,398 L244,398 L244.8,410 L155.2,410 Z" fill="#DB9800"/><path d="M156,398 L244,398 L250,486 Q250,500 236,500 L164,500 Q150,500 150,486 Z" fill="none" stroke="#2A1A2B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><rect x="180" y="428" width="40" height="34" rx="10" fill="#DB9800" stroke="#2A1A2B" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M200,456.4 C186.8,446.8 186.8,434.8 194,433.6 C197.6,433.1 200,436 200,438.4 C200,436 202.4,433.1 206,433.6 C213.2,434.8 213.2,446.8 200,456.4 Z" fill="#FFFFFF"/></g>
+</svg>

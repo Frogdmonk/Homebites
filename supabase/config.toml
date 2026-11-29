@@ -1,0 +1,44 @@
+# Supabase CLI config (used for `supabase link` / `db push` / local dev).
+# The hosted project's settings live in the Supabase dashboard; see README.md → "Supabase setup".
+project_id = "homebite"
+
+[api]
+# `internal` is deliberately NOT exposed: only public functions are callable from the app.
+schemas = ["public", "graphql_public"]
+
+[db]
+major_version = 17
+
+[auth]
+site_url = "homebite://"
+
+[auth.sms]
+enable_signup = true
+enable_confirmations = true
+
+# Development test numbers (no SMS is sent). Mirror these in the dashboard: Authentication → Phone → Test OTPs.
+[auth.sms.test_otp]
+919000000000 = "123456"
+919000000001 = "123456"
+919000000002 = "123456"
+919000000003 = "123456"
+919000000004 = "123456"
+919000000005 = "123456"
+919000000009 = "123456"
+
+[functions.send-sms]
+verify_jwt = false
+
+# Phase 2 functions check the caller themselves (user login, Razorpay signature or cron secret),
+# which also works with Supabase's new publishable/secret API keys.
+[functions.create-payment]
+verify_jwt = false
+
+[functions.razorpay-webhook]
+verify_jwt = false
+
+[functions.process-refunds]
+verify_jwt = false
+
+[functions.geo]
+verify_jwt = false

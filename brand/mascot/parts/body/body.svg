@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600">
+  <title>HomeBite mascot part: Chef coat</title>
+  <g id="body"><path d="M150,350 Q150,326 176,322 L224,322 Q250,326 250,350 L256,462 Q256,476 242,476 L158,476 Q144,476 144,462 Z" fill="#FFFFFF" stroke="#2A1A2B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M160,356 Q158,420 162,468" fill="none" stroke="#E7DDD2" stroke-width="4" stroke-linecap="round"/><circle cx="184" cy="362" r="4.5" fill="#4A2545"/><circle cx="216" cy="362" r="4.5" fill="#4A2545"/><circle cx="184" cy="386" r="4.5" fill="#4A2545"/><circle cx="216" cy="386" r="4.5" fill="#4A2545"/></g>
+</svg>

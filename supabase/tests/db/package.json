@@ -1,0 +1,8 @@
+{
+  "name": "homebite-db-tests",
+  "private": true,
+  "type": "module",
+  "description": "Runs the Supabase migrations + seed in PGlite (Postgres in WASM) and checks the business rules and RLS. No Docker or Supabase account needed.",
+  "scripts": { "test": "node run.mjs" },
+  "devDependencies": { "@electric-sql/pglite": "0.6.1" }
+}

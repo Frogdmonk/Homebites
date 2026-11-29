@@ -1,0 +1,740 @@
+{
+  "name": "HomeBite mascot",
+  "version": 1,
+  "viewBox": "0 0 400 600",
+  "note": "All parts share this viewBox. Stack them in layerOrder at the same position to rebuild the character. Pivots are in viewBox units.",
+  "palette": {
+    "aubergine": "#4A2545",
+    "turmeric": "#F2A900",
+    "turmericDeep": "#DB9800",
+    "cream": "#FFF8EC",
+    "ink": "#2A1A2B",
+    "skin": "#DDA16F",
+    "skinShade": "#B97F50",
+    "white": "#FFFFFF",
+    "hatFold": "#E7DDD2",
+    "eye": "#3A2218",
+    "mouth": "#6B2A33",
+    "tongue": "#E97B7B",
+    "blush": "#E9876F",
+    "steel": "#C5CBD1",
+    "steelLight": "#E6E9EC",
+    "steelDark": "#8E959C",
+    "carrot": "#E8742A",
+    "steam": "#CDBFB3",
+    "drop": "#A9D3EE"
+  },
+  "outlineWidth": 5,
+  "layerOrder": [
+    "shadow",
+    "legs",
+    "body",
+    "apron",
+    "neck",
+    "neckerchief",
+    "arm-left",
+    "bowl",
+    "steam",
+    "arm-right",
+    "ladle",
+    "arms",
+    "head",
+    "head-base",
+    "hair",
+    "cheeks",
+    "eyes",
+    "brows",
+    "mouth",
+    "hat",
+    "arm-front",
+    "effects"
+  ],
+  "groups": {
+    "root": {
+      "pivot": [
+        200,
+        566
+      ],
+      "note": "Whole character. Bounce / squash-and-stretch from the feet."
+    },
+    "head": {
+      "pivot": [
+        200,
+        310
+      ],
+      "parent": "root",
+      "note": "Tilt ±4°. Contains head-base, hair, cheeks, eyes, brows, mouth, hat."
+    },
+    "hat": {
+      "pivot": [
+        200,
+        186
+      ],
+      "parent": "head",
+      "note": "Wobble ±3°, lags the head by ~80 ms."
+    },
+    "eyes": {
+      "pivot": [
+        200,
+        242
+      ],
+      "parent": "head",
+      "note": "Blink = scaleY 1 → 0.1 → 1 over 140 ms, or swap to eyes-blink."
+    },
+    "mouth": {
+      "pivot": [
+        200,
+        280
+      ],
+      "parent": "head",
+      "note": "Swap variants per state."
+    },
+    "brows": {
+      "pivot": [
+        200,
+        216
+      ],
+      "parent": "head",
+      "note": "Raise = translateY −6."
+    },
+    "arm-left": {
+      "pivot": [
+        156,
+        346
+      ],
+      "parent": "root",
+      "note": "Rotate around the shoulder. Contains bowl + steam in the default pose."
+    },
+    "arm-right": {
+      "pivot": [
+        244,
+        346
+      ],
+      "parent": "root",
+      "note": "Rotate around the shoulder. Contains the ladle in the default pose."
+    },
+    "arm-front": {
+      "pivot": [
+        156,
+        346
+      ],
+      "parent": "root",
+      "note": "Only for poses that cross the face (arm-left-chin). Drawn above the head."
+    },
+    "arms": {
+      "pivot": [
+        200,
+        346
+      ],
+      "parent": "root",
+      "note": "Two-arm poses (namaste). Replaces arm-left + arm-right."
+    },
+    "bowl": {
+      "pivot": [
+        118,
+        446
+      ],
+      "parent": "arm-left"
+    },
+    "steam": {
+      "pivot": [
+        124,
+        372
+      ],
+      "parent": "arm-left",
+      "note": "Children steam-1..3: rise 14 units + fade, staggered 0.6 s, 2.4 s loop."
+    },
+    "ladle": {
+      "pivot": [
+        298,
+        300
+      ],
+      "parent": "arm-right"
+    },
+    "effects": {
+      "pivot": [
+        200,
+        300
+      ],
+      "parent": "root",
+      "note": "Pop in: scale 0.6 → 1 + fade, 250 ms."
+    }
+  },
+  "parts": {
+    "shadow": {
+      "label": "Ground shadow",
+      "group": "base",
+      "file": "parts/body/shadow.svg"
+    },
+    "legs": {
+      "label": "Legs & shoes",
+      "group": "base",
+      "file": "parts/body/legs.svg"
+    },
+    "body": {
+      "label": "Chef coat",
+      "group": "body",
+      "file": "parts/body/body.svg"
+    },
+    "apron": {
+      "label": "Turmeric apron",
+      "group": "body",
+      "file": "parts/body/apron.svg"
+    },
+    "neck": {
+      "label": "Neck",
+      "group": "body",
+      "file": "parts/body/neck.svg"
+    },
+    "neckerchief": {
+      "label": "Aubergine neckerchief",
+      "group": "body",
+      "file": "parts/body/neckerchief.svg"
+    },
+    "bowl": {
+      "label": "Steel bowl of food",
+      "group": "props",
+      "file": "parts/props/bowl.svg"
+    },
+    "steam": {
+      "label": "Steam (3 wisps)",
+      "group": "props",
+      "file": "parts/props/steam.svg"
+    },
+    "ladle": {
+      "label": "Steel ladle",
+      "group": "props",
+      "file": "parts/props/ladle.svg"
+    },
+    "arm-left-hold": {
+      "label": "Left arm · holding bowl (bowl sits on the palm)",
+      "group": "arms",
+      "file": "parts/arms/arm-left-hold.svg"
+    },
+    "arm-right-ladle": {
+      "label": "Right arm · raised (holds ladle)",
+      "group": "arms",
+      "file": "parts/arms/arm-right-ladle.svg"
+    },
+    "arm-left-down": {
+      "label": "Left arm · relaxed",
+      "group": "arms",
+      "file": "parts/arms/arm-left-down.svg"
+    },
+    "arm-right-down": {
+      "label": "Right arm · relaxed",
+      "group": "arms",
+      "file": "parts/arms/arm-right-down.svg"
+    },
+    "arm-right-wave": {
+      "label": "Right arm · waving",
+      "group": "arms",
+      "file": "parts/arms/arm-right-wave.svg"
+    },
+    "arm-left-wave": {
+      "label": "Left arm · waving",
+      "group": "arms",
+      "file": "parts/arms/arm-left-wave.svg"
+    },
+    "arm-right-thumb": {
+      "label": "Right arm · thumbs up",
+      "group": "arms",
+      "file": "parts/arms/arm-right-thumb.svg"
+    },
+    "arm-right-fist": {
+      "label": "Right arm · fist pump",
+      "group": "arms",
+      "file": "parts/arms/arm-right-fist.svg"
+    },
+    "arm-left-fist": {
+      "label": "Left arm · fist pump",
+      "group": "arms",
+      "file": "parts/arms/arm-left-fist.svg"
+    },
+    "arm-left-chin": {
+      "label": "Left arm · hand on chin (draw in front of head)",
+      "group": "arms",
+      "file": "parts/arms/arm-left-chin.svg"
+    },
+    "arms-namaste": {
+      "label": "Both arms · namaste (thank you)",
+      "group": "arms",
+      "file": "parts/arms/arms-namaste.svg"
+    },
+    "head": {
+      "label": "Head (face, ears, nose)",
+      "group": "head",
+      "file": "parts/head/head.svg"
+    },
+    "hair": {
+      "label": "Hair",
+      "group": "head",
+      "file": "parts/head/hair.svg"
+    },
+    "cheeks": {
+      "label": "Cheek blush",
+      "group": "head",
+      "file": "parts/head/cheeks.svg"
+    },
+    "hat": {
+      "label": "Chef hat (turmeric band)",
+      "group": "head",
+      "file": "parts/head/hat.svg"
+    },
+    "eyes-open": {
+      "label": "Eyes · open",
+      "group": "eyes",
+      "file": "parts/eyes/eyes-open.svg"
+    },
+    "eyes-blink": {
+      "label": "Eyes · blink",
+      "group": "eyes",
+      "file": "parts/eyes/eyes-blink.svg"
+    },
+    "eyes-happy": {
+      "label": "Eyes · happy (closed ^ ^)",
+      "group": "eyes",
+      "file": "parts/eyes/eyes-happy.svg"
+    },
+    "eyes-wink": {
+      "label": "Eyes · wink",
+      "group": "eyes",
+      "file": "parts/eyes/eyes-wink.svg"
+    },
+    "eyes-star": {
+      "label": "Eyes · star (excited)",
+      "group": "eyes",
+      "file": "parts/eyes/eyes-star.svg"
+    },
+    "eyes-wide": {
+      "label": "Eyes · wide (surprised)",
+      "group": "eyes",
+      "file": "parts/eyes/eyes-wide.svg"
+    },
+    "eyes-sad": {
+      "label": "Eyes · sad",
+      "group": "eyes",
+      "file": "parts/eyes/eyes-sad.svg"
+    },
+    "eyes-up": {
+      "label": "Eyes · looking up (thinking)",
+      "group": "eyes",
+      "file": "parts/eyes/eyes-up.svg"
+    },
+    "brows-normal": {
+      "label": "Brows · normal",
+      "group": "brows",
+      "file": "parts/brows/brows-normal.svg"
+    },
+    "brows-raised": {
+      "label": "Brows · raised",
+      "group": "brows",
+      "file": "parts/brows/brows-raised.svg"
+    },
+    "brows-sad": {
+      "label": "Brows · worried",
+      "group": "brows",
+      "file": "parts/brows/brows-sad.svg"
+    },
+    "brows-think": {
+      "label": "Brows · one raised",
+      "group": "brows",
+      "file": "parts/brows/brows-think.svg"
+    },
+    "mouth-smile-open": {
+      "label": "Mouth · open smile",
+      "group": "mouth",
+      "file": "parts/mouth/mouth-smile-open.svg"
+    },
+    "mouth-smile": {
+      "label": "Mouth · closed smile",
+      "group": "mouth",
+      "file": "parts/mouth/mouth-smile.svg"
+    },
+    "mouth-grin": {
+      "label": "Mouth · big grin",
+      "group": "mouth",
+      "file": "parts/mouth/mouth-grin.svg"
+    },
+    "mouth-o": {
+      "label": "Mouth · \"O\"",
+      "group": "mouth",
+      "file": "parts/mouth/mouth-o.svg"
+    },
+    "mouth-o-small": {
+      "label": "Mouth · small \"o\" (oops)",
+      "group": "mouth",
+      "file": "parts/mouth/mouth-o-small.svg"
+    },
+    "mouth-frown": {
+      "label": "Mouth · frown",
+      "group": "mouth",
+      "file": "parts/mouth/mouth-frown.svg"
+    },
+    "mouth-smirk": {
+      "label": "Mouth · smirk",
+      "group": "mouth",
+      "file": "parts/mouth/mouth-smirk.svg"
+    },
+    "mouth-flat": {
+      "label": "Mouth · hmm",
+      "group": "mouth",
+      "file": "parts/mouth/mouth-flat.svg"
+    },
+    "fx-ticks": {
+      "label": "Effect · happy ticks",
+      "group": "effects",
+      "file": "parts/effects/fx-ticks.svg"
+    },
+    "fx-sparkles": {
+      "label": "Effect · sparkles",
+      "group": "effects",
+      "file": "parts/effects/fx-sparkles.svg"
+    },
+    "fx-hearts": {
+      "label": "Effect · hearts",
+      "group": "effects",
+      "file": "parts/effects/fx-hearts.svg"
+    },
+    "fx-question": {
+      "label": "Effect · question mark",
+      "group": "effects",
+      "file": "parts/effects/fx-question.svg"
+    },
+    "fx-exclaim": {
+      "label": "Effect · exclamation",
+      "group": "effects",
+      "file": "parts/effects/fx-exclaim.svg"
+    },
+    "fx-sweat": {
+      "label": "Effect · sweat drop",
+      "group": "effects",
+      "file": "parts/effects/fx-sweat.svg"
+    },
+    "fx-wave-lines": {
+      "label": "Effect · wave lines",
+      "group": "effects",
+      "file": "parts/effects/fx-wave-lines.svg"
+    },
+    "fx-confetti": {
+      "label": "Effect · confetti",
+      "group": "effects",
+      "file": "parts/effects/fx-confetti.svg"
+    }
+  },
+  "animations": {
+    "idle": "root translateY 0 → −6 → 0, 2.4 s ease-in-out loop; head tilt ±2° on a 4 s loop",
+    "blink": "eyes scaleY to 0.1 for 140 ms every 3–5 s (random)",
+    "steam": "steam-1..3 rise + fade, staggered",
+    "lidHat": "hat hops −6 units and wobbles ±3° on tap",
+    "wave": "arm-right rotate −10° ↔ 10° x3, 900 ms",
+    "happy": "swap to happy state, root squash 0.95/1.05 then jump −18 units, sparkles pop"
+  },
+  "states": {
+    "happy": {
+      "title": "Happy",
+      "use": "Home when tomorrow's meal is chosen",
+      "file": "states/happy.svg",
+      "motion": {
+        "root": "bounce",
+        "head": "tilt",
+        "armRight": "stir",
+        "armLeft": "hold",
+        "enter": "pop"
+      },
+      "eyes": "eyes-happy",
+      "brows": "brows-normal",
+      "mouth": "mouth-smile-open",
+      "armLeft": "arm-left-hold",
+      "armRight": "arm-right-ladle",
+      "armFront": null,
+      "arms": null,
+      "props": [
+        "bowl",
+        "steam",
+        "ladle"
+      ],
+      "cheeks": true,
+      "effects": [
+        "fx-ticks"
+      ]
+    },
+    "excited": {
+      "title": "Excited",
+      "use": "Free meal claimed, plan activated",
+      "file": "states/excited.svg",
+      "motion": {
+        "root": "bounce-fast",
+        "head": "bob",
+        "armRight": "pump",
+        "armLeft": "pump",
+        "enter": "jump"
+      },
+      "eyes": "eyes-star",
+      "brows": "brows-raised",
+      "mouth": "mouth-grin",
+      "armLeft": "arm-left-fist",
+      "armRight": "arm-right-fist",
+      "armFront": null,
+      "arms": null,
+      "props": [],
+      "cheeks": true,
+      "effects": [
+        "fx-sparkles"
+      ]
+    },
+    "thinking": {
+      "title": "Thinking",
+      "use": "Home before choosing: \"What's for tomorrow?\"",
+      "file": "states/thinking.svg",
+      "motion": {
+        "root": "breath",
+        "head": "think",
+        "armRight": null,
+        "armLeft": null,
+        "enter": "pop"
+      },
+      "eyes": "eyes-up",
+      "brows": "brows-think",
+      "mouth": "mouth-flat",
+      "armLeft": null,
+      "armRight": "arm-right-down",
+      "armFront": "arm-left-chin",
+      "arms": null,
+      "props": [],
+      "cheeks": true,
+      "effects": [
+        "fx-question"
+      ]
+    },
+    "surprised": {
+      "title": "Surprised",
+      "use": "Kitchen-closure notice, price breakdown",
+      "file": "states/surprised.svg",
+      "motion": {
+        "root": "breath",
+        "head": "tilt",
+        "armRight": null,
+        "armLeft": null,
+        "enter": "startle"
+      },
+      "eyes": "eyes-wide",
+      "brows": "brows-raised",
+      "mouth": "mouth-o",
+      "armLeft": "arm-left-down",
+      "armRight": "arm-right-down",
+      "armFront": null,
+      "arms": null,
+      "props": [],
+      "cheeks": true,
+      "effects": [
+        "fx-exclaim"
+      ]
+    },
+    "winking": {
+      "title": "Winking",
+      "use": "Credits earned or applied",
+      "file": "states/winking.svg",
+      "motion": {
+        "root": "bounce",
+        "head": "tilt",
+        "armRight": "bob",
+        "armLeft": "hold",
+        "enter": "pop"
+      },
+      "eyes": "eyes-wink",
+      "brows": "brows-normal",
+      "mouth": "mouth-smirk",
+      "armLeft": "arm-left-hold",
+      "armRight": "arm-right-thumb",
+      "armFront": null,
+      "arms": null,
+      "props": [
+        "bowl",
+        "steam"
+      ],
+      "cheeks": true,
+      "effects": [
+        "fx-sparkles"
+      ]
+    },
+    "sad": {
+      "title": "Sad",
+      "use": "Skipped day, paused plan, empty states",
+      "file": "states/sad.svg",
+      "motion": {
+        "root": "breath",
+        "head": "droop",
+        "armRight": null,
+        "armLeft": null,
+        "enter": "droop"
+      },
+      "eyes": "eyes-sad",
+      "brows": "brows-sad",
+      "mouth": "mouth-frown",
+      "armLeft": "arm-left-down",
+      "armRight": "arm-right-down",
+      "armFront": null,
+      "arms": null,
+      "props": [],
+      "cheeks": false,
+      "effects": []
+    },
+    "cooking": {
+      "title": "Cooking",
+      "use": "Morning \"being cooked\" status, loading",
+      "file": "states/cooking.svg",
+      "motion": {
+        "root": "bounce",
+        "head": "tilt",
+        "armRight": "stir-fast",
+        "armLeft": "hold",
+        "enter": "pop"
+      },
+      "eyes": "eyes-happy",
+      "brows": "brows-normal",
+      "mouth": "mouth-smile",
+      "armLeft": "arm-left-hold",
+      "armRight": "arm-right-ladle",
+      "armFront": null,
+      "arms": null,
+      "props": [
+        "bowl",
+        "steam",
+        "ladle"
+      ],
+      "cheeks": true,
+      "effects": []
+    },
+    "welcome": {
+      "title": "Welcome",
+      "use": "Onboarding, first sign-in",
+      "file": "states/welcome.svg",
+      "motion": {
+        "root": "bounce",
+        "head": "tilt",
+        "armRight": "wave",
+        "armLeft": null,
+        "enter": "pop"
+      },
+      "eyes": "eyes-open",
+      "brows": "brows-normal",
+      "mouth": "mouth-smile-open",
+      "armLeft": "arm-left-down",
+      "armRight": "arm-right-wave",
+      "armFront": null,
+      "arms": null,
+      "props": [],
+      "cheeks": true,
+      "effects": [
+        "fx-wave-lines"
+      ]
+    },
+    "order-confirmed": {
+      "title": "Order confirmed",
+      "use": "Order confirmed (after the 9 PM cutoff)",
+      "file": "states/order-confirmed.svg",
+      "motion": {
+        "root": "bounce",
+        "head": "tilt",
+        "armRight": "bob",
+        "armLeft": "hold",
+        "enter": "jump"
+      },
+      "eyes": "eyes-open",
+      "brows": "brows-raised",
+      "mouth": "mouth-smile-open",
+      "armLeft": "arm-left-hold",
+      "armRight": "arm-right-thumb",
+      "armFront": null,
+      "arms": null,
+      "props": [
+        "bowl",
+        "steam"
+      ],
+      "cheeks": true,
+      "effects": [
+        "fx-sparkles"
+      ]
+    },
+    "oops": {
+      "title": "Oops!",
+      "use": "Errors, failed delivery, payment pending",
+      "file": "states/oops.svg",
+      "motion": {
+        "root": "breath",
+        "head": "tilt",
+        "armRight": null,
+        "armLeft": "hold",
+        "enter": "shake"
+      },
+      "eyes": "eyes-wide",
+      "brows": "brows-sad",
+      "mouth": "mouth-o-small",
+      "armLeft": "arm-left-hold",
+      "armRight": "arm-right-down",
+      "armFront": null,
+      "arms": null,
+      "props": [
+        "bowl",
+        "steam"
+      ],
+      "cheeks": true,
+      "effects": [
+        "fx-exclaim",
+        "fx-sweat"
+      ]
+    },
+    "thank-you": {
+      "title": "Thank you",
+      "use": "Payment received, feedback sent",
+      "file": "states/thank-you.svg",
+      "motion": {
+        "root": "breath",
+        "head": "nod",
+        "armRight": null,
+        "armLeft": null,
+        "enter": "pop"
+      },
+      "eyes": "eyes-happy",
+      "brows": "brows-normal",
+      "mouth": "mouth-smile",
+      "armLeft": null,
+      "armRight": null,
+      "armFront": null,
+      "arms": "arms-namaste",
+      "props": [],
+      "cheeks": true,
+      "effects": [
+        "fx-hearts"
+      ]
+    },
+    "celebration": {
+      "title": "Celebration",
+      "use": "Renewal paid, milestones",
+      "file": "states/celebration.svg",
+      "motion": {
+        "root": "jump",
+        "head": "bob",
+        "armRight": "wave",
+        "armLeft": "pump",
+        "enter": "jump"
+      },
+      "eyes": "eyes-happy",
+      "brows": "brows-normal",
+      "mouth": "mouth-grin",
+      "armLeft": "arm-left-fist",
+      "armRight": "arm-right-ladle",
+      "armFront": null,
+      "arms": null,
+      "props": [
+        "ladle"
+      ],
+      "cheeks": true,
+      "effects": [
+        "fx-confetti",
+        "fx-sparkles"
+      ]
+    }
+  }
+}

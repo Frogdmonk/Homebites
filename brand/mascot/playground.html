@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+</head>
+<body>
+<title>HomeBite Mascot Playground</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800&display=swap">
+<style>
+/* Layout: stage-first tool. Big mascot stage left, control rail right; stacks to one column on phones. */
+:root{
+  --bg:#FFF8EC; --surface:#FFFFFF; --surface-2:#FBEFDC; --fg:#2A1A2B; --muted:#6A5568; --line:#EADBC6;
+  --accent:#4A2545; --on-accent:#FFFFFF; --tur:#F2A900; --on-tur:#2A1A2B; --focus:#4A2545;
+  --good:#1F7A4D; --warn:#8A5200; --bad:#B3261E;
+  --stage-cream:#FFF8EC; --stage-white:#FFFFFF; --stage-aub:#4A2545; --stage-night:#161016;
+  --font-display:"Baloo 2","Baloo Thambi 2","Arial Rounded MT Bold",system-ui,sans-serif;
+  --font-body:"Nunito","Noto Sans Tamil",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-mono:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;
+  --r-lg:28px; --r-md:18px; --r-sm:12px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#1B121C; --surface:#271B29; --surface-2:#332435; --fg:#F8EEF4; --muted:#C9B6C7; --line:#40303F;
+  --accent:#F2A900; --on-accent:#2A1A2B; --focus:#F2A900; --good:#6BD9A3; --warn:#F5B94A; --bad:#FF8A80; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1B121C; --surface:#271B29; --surface-2:#332435; --fg:#F8EEF4; --muted:#C9B6C7; --line:#40303F;
+  --accent:#F2A900; --on-accent:#2A1A2B; --focus:#F2A900; --good:#6BD9A3; --warn:#F5B94A; --bad:#FF8A80; color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 var(--font-body);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1200px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{padding-block:24px 8px}
+.brand{display:inline-flex;align-items:center;gap:8px;font:800 15px/1 var(--font-display);letter-spacing:.02em;color:var(--accent)}
+.brand i{width:10px;height:10px;border-radius:50%;background:var(--tur);box-shadow:0 0 0 3px color-mix(in srgb,var(--tur) 30%,transparent)}
+h1{font:800 clamp(30px,5vw,44px)/1.05 var(--font-display);margin:6px 0 4px;color:var(--fg);text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:60ch}
+h2{font:800 13px/1 var(--font-body);text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 10px}
+
+.layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);gap:20px;padding-block:16px 24px;align-items:start}
+@media (max-width:860px){.layout{grid-template-columns:1fr}}
+
+/* ---------- stage ---------- */
+.stage-card{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);min-width:0}
+@media (max-width:860px){.stage-card{position:static}}
+.stage{position:relative;height:clamp(420px,66vh,640px);border-radius:var(--r-lg);overflow:hidden;display:flex;flex-direction:column;
+  background:var(--stage);border:1px solid var(--line);transition:background-color .35s ease;--stage:var(--stage-cream);--stage-ink:#2A1A2B;--stage-muted:#6A5568}
+.stage[data-bg="white"]{--stage:var(--stage-white)}
+.stage[data-bg="aub"]{--stage:var(--stage-aub);--stage-ink:#FFF8EC;--stage-muted:#E9D9E6}
+.stage[data-bg="night"]{--stage:var(--stage-night);--stage-ink:#FFF8EC;--stage-muted:#CDBFCB}
+.stage::before{content:"";position:absolute;inset:auto 0 0;height:38%;background:radial-gradient(60% 70% at 50% 100%,color-mix(in srgb,var(--tur) 14%,transparent),transparent 70%);pointer-events:none}
+.mascot-area{flex:1;min-height:0;width:100%;display:grid;place-items:center;padding-top:12px}
+.mascot{position:relative;height:min(var(--mh,440px),100%);aspect-ratio:2/3;max-width:92%;touch-action:none;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.mascot:focus-visible{outline:3px solid var(--focus);outline-offset:6px;border-radius:24px}
+.L,.W{position:absolute}
+.W{inset:0}
+.L svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:block}
+.look{will-change:transform}
+.fade{transition:opacity .25s ease}
+.confetti{position:absolute;inset:0;pointer-events:none}
+.confetti i{position:absolute;top:-4%;border-radius:2px;will-change:transform,opacity}
+
+.stage-foot{position:relative;flex:none;padding:6px 18px 16px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;color:var(--stage-ink)}
+.stage-foot>div:first-child{min-width:0}
+.stage-foot b{font:800 24px/1.1 var(--font-display);display:block}
+.stage-foot span{font-size:13px;color:var(--stage-muted);display:block}
+.hint{font-size:13px;color:var(--stage-muted);text-align:right;max-width:22ch;line-height:1.35;flex:none}
+@media (max-width:520px){.hint{display:none}}
+.tap-tip{display:none;font-size:13px;color:var(--muted);margin:8px 4px 0}
+@media (max-width:520px){.tap-tip{display:block}}
+.hud{position:absolute;top:12px;left:12px;z-index:3;font:700 12px/1.35 var(--font-mono);background:rgba(22,16,22,.82);color:#FFF8EC;padding:8px 10px;border-radius:10px;font-variant-numeric:tabular-nums;pointer-events:none}
+.hud em{font-style:normal;color:#F2A900}
+
+/* ---------- panel ---------- */
+.panel{display:flex;flex-direction:column;gap:14px;min-width:0}
+.group{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:16px}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.chip{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 8px;border-radius:14px;border:2px solid transparent;background:var(--surface-2);
+  color:var(--fg);font:700 13px/1.15 var(--font-body);cursor:pointer;min-height:44px;transition:transform .15s ease}
+.chip svg{width:58px;height:64px}
+.chip:hover{transform:translateY(-2px)}
+.chip:active{transform:scale(.96)}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--tur) 22%,var(--surface))}
+.chip:focus-visible,.btn:focus-visible,.seg button:focus-visible,.sw:focus-visible,input:focus-visible+.track{outline:3px solid var(--focus);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{font:800 15px/1 var(--font-body);border:0;border-radius:999px;padding:0 18px;min-height:46px;background:var(--accent);color:var(--on-accent);cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;transition:transform .12s ease,filter .12s ease}
+.btn:hover{filter:brightness(1.08)}.btn:active{transform:scale(.97)}
+.btn.alt{background:var(--tur);color:var(--on-tur)}
+.btn.ghost{background:transparent;color:var(--fg);box-shadow:inset 0 0 0 2px var(--line)}
+.btn[aria-pressed="true"]{background:var(--tur);color:var(--on-tur)}
+
+.ctl{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px}
+.ctl+.ctl{border-top:1px solid var(--line)}
+.ctl label,.ctl .lbl{font-weight:700}
+.ctl small{display:block;color:var(--muted);font-weight:500;font-size:13px;line-height:1.3}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--fg);font:800 14px/1 var(--font-body);min-height:40px;min-width:48px;padding:0 10px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.toggle{position:relative;display:inline-flex;padding:7px 0}
+.toggle input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.track{width:52px;height:30px;border-radius:999px;background:var(--line);position:relative;transition:background-color .2s ease}
+.track::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
+.toggle input:checked+.track{background:var(--accent)}
+.toggle input:checked+.track::after{transform:translateX(22px)}
+.swatches{display:flex;gap:8px}
+.sw{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);cursor:pointer;background:var(--c)}
+.sw[aria-pressed="true"]{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--accent)}
+input[type=range]{width:min(200px,100%);accent-color:var(--accent);height:44px;margin:0}
+.note{font-size:13px;color:var(--muted);margin:6px 0 0}
+.result{margin-top:12px;border-radius:var(--r-sm);background:var(--surface-2);padding:12px 14px;font-size:14px}
+.result dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0 0;font-variant-numeric:tabular-nums}
+.result dt{color:var(--muted)}.result dd{margin:0;font-weight:800;text-align:right}
+.pill{display:inline-flex;align-items:center;gap:6px;font:800 13px/1 var(--font-body);padding:6px 10px;border-radius:999px;background:color-mix(in srgb,currentColor 14%,transparent)}
+.pill.good{color:var(--good)}.pill.warn{color:var(--warn)}.pill.bad{color:var(--bad)}
+.bar{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:100%;background:var(--tur);transform-origin:0 50%;transform:scaleX(0);transition:transform .2s linear}
+
+/* ---------- in-app context ---------- */
+.context{padding-block:8px 48px}
+.ctx-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:860px){.ctx-grid{grid-template-columns:1fr}}
+.phone{background:var(--stage-cream);color:#2A1A2B;border-radius:22px;padding:18px;border:1px solid var(--line);min-width:0;display:flex;flex-direction:column;gap:10px}
+.phone .cap{font:800 11px/1 var(--font-body);letter-spacing:.09em;text-transform:uppercase;color:#6A5568}
+.phone h3{font:800 20px/1.15 var(--font-display);margin:0;color:#4A2545}
+.phone p{margin:0;font-size:14px;color:#2A1A2B}
+.phone .empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:8px 0}
+.phone .banner{display:flex;align-items:center;gap:10px;background:#FFFFFF;border-radius:16px;padding:8px 12px 8px 4px;border:1px solid #EADBC6}
+.phone .banner svg{flex:none}
+.phone .cta{align-self:flex-start;background:#4A2545;color:#FFFFFF;border-radius:999px;padding:10px 16px;font:800 14px/1 var(--font-body)}
+.mark{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border:2px solid #7A3E12;border-radius:3px;vertical-align:-3px;margin-right:6px}
+.mark::after{content:"";width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:7px solid #7A3E12}
+
+/* ---------- mascot motion (pivots set per layer; durations scale with --spd) ---------- */
+#mascot{--spd:1}
+.m-root-bounce{animation:rootBounce calc(2.4s / var(--spd)) ease-in-out infinite}
+.m-root-bounce-fast{animation:rootBounceFast calc(.9s / var(--spd)) ease-in-out infinite}
+.m-root-breath{animation:rootBreath calc(3.6s / var(--spd)) ease-in-out infinite}
+.m-root-jump{animation:rootJump calc(1s / var(--spd)) infinite}
+.m-shadow-bounce{animation:shBounce calc(2.4s / var(--spd)) ease-in-out infinite}
+.m-shadow-bounce-fast{animation:shBounceFast calc(.9s / var(--spd)) ease-in-out infinite}
+.m-shadow-breath{animation:none}
+.m-shadow-jump{animation:shJump calc(1s / var(--spd)) infinite}
+.m-head-tilt{animation:headTilt calc(4.8s / var(--spd)) ease-in-out infinite}
+.m-head-bob{animation:headBob calc(.9s / var(--spd)) ease-in-out infinite}
+.m-head-think{animation:headThink calc(5s / var(--spd)) ease-in-out infinite}
+.m-head-droop{animation:headDroop calc(4s / var(--spd)) ease-in-out infinite}
+.m-head-nod{animation:headNod calc(2.8s / var(--spd)) ease-in-out infinite}
+.m-hat{animation:hatWobble calc(4.8s / var(--spd)) ease-in-out calc(.14s / var(--spd)) infinite}
+.m-armR-stir{animation:armStir calc(2.4s / var(--spd)) ease-in-out infinite}
+.m-armR-stir-fast{animation:armStir calc(1.1s / var(--spd)) ease-in-out infinite}
+.m-armR-wave{animation:armWave calc(1.8s / var(--spd)) ease-in-out infinite}
+.m-armR-pump{animation:armPumpR calc(.9s / var(--spd)) ease-in-out infinite}
+.m-armR-bob{animation:armBob calc(2.4s / var(--spd)) ease-in-out infinite}
+.m-armL-pump{animation:armPumpL calc(.9s / var(--spd)) ease-in-out infinite}
+.m-armL-hold{animation:armHold calc(2.4s / var(--spd)) ease-in-out infinite}
+.m-steam{animation:steam calc(2.4s / var(--spd)) ease-out infinite;opacity:0}
+.fx-sparkles{animation:twinkle calc(1.6s / var(--spd)) ease-in-out infinite}
+.fx-hearts{animation:floaty calc(2.4s / var(--spd)) ease-in-out infinite}
+.fx-question{animation:qbob calc(2s / var(--spd)) ease-in-out infinite}
+.fx-exclaim{animation:pulse calc(1.2s / var(--spd)) ease-in-out infinite}
+.fx-sweat{animation:sweat calc(1.8s / var(--spd)) ease-in infinite}
+.fx-ticks{animation:pulse calc(1.2s / var(--spd)) ease-in-out infinite}
+.fx-wave-lines{animation:blinkLines calc(.9s / var(--spd)) ease-in-out infinite}
+
+@keyframes rootBounce{0%,100%{transform:translateY(0) scale(1,1)}40%{transform:translateY(-1.1%) scale(.992,1.01)}85%{transform:translateY(0) scale(1.01,.99)}}
+@keyframes rootBounceFast{0%,100%{transform:translateY(0) scale(1.02,.98)}45%{transform:translateY(-2.4%) scale(.98,1.02)}}
+@keyframes rootBreath{0%,100%{transform:scale(1,1)}50%{transform:scale(1.006,1.012)}}
+@keyframes rootJump{0%{transform:translateY(0) scale(1.05,.94);animation-timing-function:cubic-bezier(.2,.7,.4,1)}
+  38%{transform:translateY(-7%) scale(.97,1.04);animation-timing-function:cubic-bezier(.6,0,.85,.5)}
+  72%{transform:translateY(0) scale(1.05,.94);animation-timing-function:ease-out}
+  86%{transform:translateY(0) scale(.99,1.01)}100%{transform:translateY(0) scale(1.05,.94)}}
+@keyframes shBounce{0%,100%{transform:scale(1);opacity:1}40%{transform:scale(.95);opacity:.85}}
+@keyframes shBounceFast{0%,100%{transform:scale(1)}45%{transform:scale(.9);opacity:.8}}
+@keyframes shJump{0%,72%,100%{transform:scale(1.04);opacity:1}38%{transform:scale(.62);opacity:.45}}
+@keyframes headTilt{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2.5deg)}}
+@keyframes headBob{0%,100%{transform:rotate(-3deg) translateY(0)}50%{transform:rotate(3deg) translateY(-1.5%)}}
+@keyframes headThink{0%,100%{transform:rotate(7deg)}50%{transform:rotate(5deg) translateY(1%)}}
+@keyframes headDroop{0%,100%{transform:rotate(-4deg) translateY(2.5%)}50%{transform:rotate(-2.5deg) translateY(3.2%)}}
+@keyframes headNod{0%,20%,80%,100%{transform:rotate(0) translateY(0)}45%,55%{transform:rotate(0) translateY(4%)}}
+@keyframes hatWobble{0%,100%{transform:rotate(1.5deg)}50%{transform:rotate(-2.5deg)}}
+@keyframes armStir{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(7deg)}}
+@keyframes armWave{0%,60%,100%{transform:rotate(0)}12%{transform:rotate(-16deg)}26%{transform:rotate(8deg)}40%{transform:rotate(-14deg)}52%{transform:rotate(4deg)}}
+@keyframes armPumpR{0%,100%{transform:rotate(4deg)}45%{transform:rotate(-12deg)}}
+@keyframes armPumpL{0%,100%{transform:rotate(-4deg)}45%{transform:rotate(12deg)}}
+@keyframes armBob{0%,100%{transform:rotate(0)}50%{transform:rotate(-7deg)}}
+@keyframes armHold{0%,100%{transform:rotate(0)}50%{transform:rotate(2.5deg)}}
+@keyframes steam{0%{opacity:0;transform:translateY(12%) scaleX(.85)}30%{opacity:.95}100%{opacity:0;transform:translateY(-34%) scaleX(1.2)}}
+@keyframes twinkle{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(.82) rotate(12deg)}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-7%)}}
+@keyframes qbob{0%,100%{transform:rotate(-6deg) translateY(0)}50%{transform:rotate(6deg) translateY(-4%)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes sweat{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(22%);opacity:0}}
+@keyframes blinkLines{0%,100%{opacity:1}50%{opacity:.35}}
+
+.reduced .W{animation:none!important}
+@media (prefers-reduced-motion:reduce){.chip,.btn,.track::after{transition:none}}
+</style>
+
+<header class="top"><div class="wrap">
+  <div class="brand"><i></i>HomeBite</div>
+  <h1>Mascot playground</h1>
+  <p>Tap him, change his mood, and run the speed test on your own phone. Every part moves on its own, the same way it will in the app.</p>
+</div></header>
+
+<main class="wrap layout">
+  <section class="stage-card" aria-label="Mascot stage">
+    <div id="stage" class="stage" data-bg="cream">
+      <div id="hud" class="hud" hidden></div>
+      <div class="mascot-area"><div id="mascot" class="mascot" role="img" tabindex="0" aria-label="HomeBite chef mascot. Press Enter for a reaction."></div></div>
+      <div class="stage-foot">
+        <div><b id="stateName">Cooking</b><span id="stateUse"></span></div>
+        <div class="hint">Tap him. Tap his hat. Drag and his eyes follow.</div>
+      </div>
+    </div>
+    <p class="tap-tip">Tap him, tap his hat, or drag your finger and his eyes follow.</p>
+  </section>
+
+  <aside class="panel">
+    <section class="group" aria-labelledby="h-mood">
+      <h2 id="h-mood">Mood</h2>
+      <div id="chips" class="chips"></div>
+      <div class="row">
+        <button id="tour" class="btn" aria-pressed="false">Play all moods</button>
+        <button id="tickle" class="btn ghost">Tap reaction</button>
+      </div>
+    </section>
+
+    <section class="group" aria-labelledby="h-motion">
+      <h2 id="h-motion">Motion</h2>
+      <div class="ctl"><span class="lbl">Speed</span>
+        <div class="seg" id="speed" role="group" aria-label="Animation speed">
+          <button data-v="0.5" aria-pressed="false">½×</button><button data-v="1" aria-pressed="true">1×</button><button data-v="1.5" aria-pressed="false">1½×</button>
+        </div></div>
+      <div class="ctl"><label for="reduce">Reduce motion<small>No bouncing. Face changes only.</small></label>
+        <span class="toggle"><input type="checkbox" id="reduce"><span class="track"></span></span></div>
+      <div class="ctl"><label for="follow">Eyes follow finger</label>
+        <span class="toggle"><input type="checkbox" id="follow" checked><span class="track"></span></span></div>
+      <div class="ctl"><span class="lbl">Phone tilt<small id="tiltNote">He leans when you tilt the phone.</small></span>
+        <button id="tilt" class="btn ghost" aria-pressed="false">Turn on</button></div>
+    </section>
+
+    <section class="group" aria-labelledby="h-stage">
+      <h2 id="h-stage">Background &amp; size</h2>
+      <div class="ctl"><span class="lbl">Background</span>
+        <div class="swatches" id="bgs" role="group" aria-label="Stage background">
+          <button class="sw" data-bg="cream" style="--c:var(--stage-cream)" aria-label="Rice cream" aria-pressed="true"></button>
+          <button class="sw" data-bg="white" style="--c:var(--stage-white)" aria-label="White" aria-pressed="false"></button>
+          <button class="sw" data-bg="aub" style="--c:var(--stage-aub)" aria-label="Aubergine" aria-pressed="false"></button>
+          <button class="sw" data-bg="night" style="--c:var(--stage-night)" aria-label="Night" aria-pressed="false"></button>
+        </div></div>
+      <div class="ctl"><label for="size">Size<small id="sizeOut">440 px tall</small></label>
+        <input type="range" id="size" min="72" max="520" step="4" value="440"></div>
+    </section>
+
+    <section class="group" aria-labelledby="h-perf">
+      <h2 id="h-perf">Performance</h2>
+      <div class="ctl"><label for="hudOn">Live frame meter</label>
+        <span class="toggle"><input type="checkbox" id="hudOn"><span class="track"></span></span></div>
+      <div class="row" style="margin-top:6px"><button id="bench" class="btn alt">Run 10-second test</button></div>
+      <p class="note">Plays every mood and reaction while counting frames. Run it on your phone with the screen at normal brightness.</p>
+      <div id="result" class="result" hidden></div>
+    </section>
+  </aside>
+</main>
+
+<section class="wrap context" aria-labelledby="h-ctx">
+  <h2 id="h-ctx">In the app</h2>
+  <div class="ctx-grid">
+    <div class="phone"><span class="cap">Empty state · 120 px</span>
+      <div class="empty"><svg id="ctxEmpty" viewBox="0 0 400 600" width="80" height="120" aria-hidden="true"></svg>
+        <h3>No order for tomorrow yet</h3><p>Tomorrow's menu comes out at 7 PM. Choose before 9 PM.</p></div></div>
+    <div class="phone"><span class="cap">Order confirmed · 160 px</span>
+      <div class="empty"><svg id="ctxOk" viewBox="0 0 400 600" width="107" height="160" aria-hidden="true"></svg>
+        <h3>Order confirmed!</h3><p><span class="mark" aria-label="Non-veg"></span>Monday · Chicken Curry Combo · 12:30–1:00 PM</p></div></div>
+    <div class="phone"><span class="cap">Banner · 64 px</span>
+      <div class="banner"><svg id="ctxOops" viewBox="110 60 180 270" width="43" height="64" aria-hidden="true"></svg>
+        <p><b>Payment pending.</b> Pay ₹479 by Sunday 9 PM to get Monday's lunch.</p></div>
+      <span class="cta">Pay now</span></div>
+  </div>
+</section>
+
+<script>
+(() => {
+'use strict';
+const D = {"parts":{"shadow":"\u003cellipse cx=\"200\" cy=\"566\" rx=\"100\" ry=\"12\" fill=\"#2A1A2B\" opacity=\"0.12\"/>","legs":"\u003crect x=\"164\" y=\"448\" width=\"32\" height=\"98\" rx=\"14\" fill=\"#4A2545\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003crect x=\"204\" y=\"448\" width=\"32\" height=\"98\" rx=\"14\" fill=\"#4A2545\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M148,557 Q146,538 172,536 Q196,535 197,548 L197,556 Q197,562 190,562 L154,562 Q148,562 148,557 Z\" fill=\"#2A1A2B\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M252,557 Q254,538 228,536 Q204,535 203,548 L203,556 Q203,562 210,562 L246,562 Q252,562 252,557 Z\" fill=\"#2A1A2B\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M158,546 Q164,540 174,540\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-linecap=\"round\" opacity=\"0.35\"/>\u003cpath d=\"M242,546 Q236,540 226,540\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-linecap=\"round\" opacity=\"0.35\"/>","body":"\u003cpath d=\"M150,350 Q150,326 176,322 L224,322 Q250,326 250,350 L256,462 Q256,476 242,476 L158,476 Q144,476 144,462 Z\" fill=\"#FFFFFF\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M160,356 Q158,420 162,468\" fill=\"none\" stroke=\"#E7DDD2\" stroke-width=\"4\" stroke-linecap=\"round\"/>\u003ccircle cx=\"184\" cy=\"362\" r=\"4.5\" fill=\"#4A2545\"/>\u003ccircle cx=\"216\" cy=\"362\" r=\"4.5\" fill=\"#4A2545\"/>\u003ccircle cx=\"184\" cy=\"386\" r=\"4.5\" fill=\"#4A2545\"/>\u003ccircle cx=\"216\" cy=\"386\" r=\"4.5\" fill=\"#4A2545\"/>","apron":"\u003cpath d=\"M156,398 L244,398 L250,486 Q250,500 236,500 L164,500 Q150,500 150,486 Z\" fill=\"#F2A900\"/>\u003cpath d=\"M156,398 L244,398 L244.8,410 L155.2,410 Z\" fill=\"#DB9800\"/>\u003cpath d=\"M156,398 L244,398 L250,486 Q250,500 236,500 L164,500 Q150,500 150,486 Z\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003crect x=\"180\" y=\"428\" width=\"40\" height=\"34\" rx=\"10\" fill=\"#DB9800\" stroke=\"#2A1A2B\" stroke-width=\"3.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M200,456.4 C186.8,446.8 186.8,434.8 194,433.6 C197.6,433.1 200,436 200,438.4 C200,436 202.4,433.1 206,433.6 C213.2,434.8 213.2,446.8 200,456.4 Z\" fill=\"#FFFFFF\"/>","neck":"\u003crect x=\"184\" y=\"290\" width=\"32\" height=\"42\" rx=\"10\" fill=\"#DDA16F\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>","neckerchief":"\u003cpath d=\"M195,338 L180,370 Q191,372 199,360 Z\" fill=\"#4A2545\" stroke=\"#2A1A2B\" stroke-width=\"4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M205,338 L220,370 Q209,372 201,360 Z\" fill=\"#4A2545\" stroke=\"#2A1A2B\" stroke-width=\"4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M164,326 Q200,348 236,326 L232,313 Q200,333 168,313 Z\" fill=\"#4A2545\" stroke=\"#2A1A2B\" stroke-width=\"4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003ccircle cx=\"200\" cy=\"336\" r=\"10\" fill=\"#4A2545\" stroke=\"#2A1A2B\" stroke-width=\"4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>","bowl":"\u003cpath d=\"M80,404 Q82,444 118,446 Q154,444 156,404 Z\" fill=\"#C5CBD1\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cellipse cx=\"118\" cy=\"404\" rx=\"38\" ry=\"9\" fill=\"#E6E9EC\" stroke=\"#2A1A2B\" stroke-width=\"4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M86,404 Q88,382 118,379 Q148,382 150,404 Z\" fill=\"#FFFFFF\" stroke=\"#2A1A2B\" stroke-width=\"3.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003ccircle cx=\"104\" cy=\"394\" r=\"4.5\" fill=\"#E8742A\"/>\u003ccircle cx=\"124\" cy=\"388\" r=\"4\" fill=\"#F2A900\"/>\u003ccircle cx=\"136\" cy=\"397\" r=\"4.5\" fill=\"#E8742A\"/>\u003ccircle cx=\"114\" cy=\"399\" r=\"3.5\" fill=\"#F2A900\"/>\u003cpath d=\"M80,404 Q118,418 156,404\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M92,416 Q96,432 110,438\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"4\" stroke-linecap=\"round\" opacity=\"0.75\"/>","steam":"\u003cpath id=\"steam-1\" d=\"M106,372 C98,360 114,352 106,338 C100,328 108,320 106,312\" fill=\"none\" stroke=\"#CDBFB3\" stroke-width=\"5\" stroke-linecap=\"round\"/>\u003cpath id=\"steam-2\" d=\"M124,368 C116,354 132,346 124,330 C118,320 126,312 124,302\" fill=\"none\" stroke=\"#CDBFB3\" stroke-width=\"5\" stroke-linecap=\"round\"/>\u003cpath id=\"steam-3\" d=\"M142,372 C134,360 150,352 142,338\" fill=\"none\" stroke=\"#CDBFB3\" stroke-width=\"5\" stroke-linecap=\"round\"/>","ladle":"\u003cpath d=\"M296,334 L304,220\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"16\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003cpath d=\"M296,334 L304,220\" fill=\"none\" stroke=\"#C5CBD1\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003cellipse cx=\"306\" cy=\"205\" rx=\"18\" ry=\"15\" fill=\"#C5CBD1\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cellipse cx=\"306\" cy=\"207\" rx=\"11\" ry=\"8\" fill=\"#8E959C\"/>\u003cpath d=\"M296,198 Q300,192 308,192\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-linecap=\"round\" opacity=\"0.8\"/>","arm-right-ladle":"\u003cpath d=\"M242,350 Q276,338 284,302\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"38\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003cpath d=\"M242,350 Q276,338 284,302\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"28\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003ccircle cx=\"287\" cy=\"296\" r=\"14\" fill=\"#DDA16F\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>","arm-left-down":"\u003cpath d=\"M158,350 Q138,384 142,420\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"38\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003cpath d=\"M158,350 Q138,384 142,420\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"28\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003ccircle cx=\"143\" cy=\"428\" r=\"13\" fill=\"#DDA16F\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>","arm-right-down":"\u003cg transform=\"matrix(-1 0 0 1 400 0)\">\u003cpath d=\"M158,350 Q138,384 142,420\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"38\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003cpath d=\"M158,350 Q138,384 142,420\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"28\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003ccircle cx=\"143\" cy=\"428\" r=\"13\" fill=\"#DDA16F\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003c/g>","arm-right-wave":"\u003cpath d=\"M242,350 Q290,340 298,298\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"38\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003cpath d=\"M242,350 Q290,340 298,298\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"28\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003cpath d=\"M291,276 L290,259\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"15\" stroke-linecap=\"round\"/>\u003cpath d=\"M297.5,274 L297.5,253\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"15\" stroke-linecap=\"round\"/>\u003cpath d=\"M304,274 L305,254\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"15\" stroke-linecap=\"round\"/>\u003cpath d=\"M310,277 L312,262\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"15\" stroke-linecap=\"round\"/>\u003cpath d=\"M289,287 L278,275\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"16\" stroke-linecap=\"round\"/>\u003cellipse cx=\"300\" cy=\"283\" rx=\"13.5\" ry=\"12.5\" fill=\"#2A1A2B\" stroke=\"#2A1A2B\" stroke-width=\"8\"/>\u003cpath d=\"M291,276 L290,259\" fill=\"none\" stroke=\"#DDA16F\" stroke-width=\"7\" stroke-linecap=\"round\"/>\u003cpath d=\"M297.5,274 L297.5,253\" fill=\"none\" stroke=\"#DDA16F\" stroke-width=\"7\" stroke-linecap=\"round\"/>\u003cpath d=\"M304,274 L305,254\" fill=\"none\" stroke=\"#DDA16F\" stroke-width=\"7\" stroke-linecap=\"round\"/>\u003cpath d=\"M310,277 L312,262\" fill=\"none\" stroke=\"#DDA16F\" stroke-width=\"7\" stroke-linecap=\"round\"/>\u003cpath d=\"M289,287 L278,275\" fill=\"none\" stroke=\"#DDA16F\" stroke-width=\"8\" stroke-linecap=\"round\"/>\u003cellipse cx=\"300\" cy=\"283\" rx=\"13.5\" ry=\"12.5\" fill=\"#DDA16F\"/>\u003cpath d=\"M293,287 Q300,292 307,287\" fill=\"none\" stroke=\"#B97F50\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>\u003cpath d=\"M294.3,264 L294.3,276 M300.8,262 L300.8,274 M307.3,265 L307.6,276\" fill=\"none\" stroke=\"#B97F50\" stroke-width=\"2\" stroke-linecap=\"round\"/>","arm-left-wave":"\u003cg transform=\"matrix(-1 0 0 1 400 0)\">\u003cpath d=\"M242,350 Q290,340 298,298\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"38\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003cpath d=\"M242,350 Q290,340 298,298\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"28\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003cpath d=\"M291,276 L290,259\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"15\" stroke-linecap=\"round\"/>\u003cpath d=\"M297.5,274 L297.5,253\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"15\" stroke-linecap=\"round\"/>\u003cpath d=\"M304,274 L305,254\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"15\" stroke-linecap=\"round\"/>\u003cpath d=\"M310,277 L312,262\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"15\" stroke-linecap=\"round\"/>\u003cpath d=\"M289,287 L278,275\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"16\" stroke-linecap=\"round\"/>\u003cellipse cx=\"300\" cy=\"283\" rx=\"13.5\" ry=\"12.5\" fill=\"#2A1A2B\" stroke=\"#2A1A2B\" stroke-width=\"8\"/>\u003cpath d=\"M291,276 L290,259\" fill=\"none\" stroke=\"#DDA16F\" stroke-width=\"7\" stroke-linecap=\"round\"/>\u003cpath d=\"M297.5,274 L297.5,253\" fill=\"none\" stroke=\"#DDA16F\" stroke-width=\"7\" stroke-linecap=\"round\"/>\u003cpath d=\"M304,274 L305,254\" fill=\"none\" stroke=\"#DDA16F\" stroke-width=\"7\" stroke-linecap=\"round\"/>\u003cpath d=\"M310,277 L312,262\" fill=\"none\" stroke=\"#DDA16F\" stroke-width=\"7\" stroke-linecap=\"round\"/>\u003cpath d=\"M289,287 L278,275\" fill=\"none\" stroke=\"#DDA16F\" stroke-width=\"8\" stroke-linecap=\"round\"/>\u003cellipse cx=\"300\" cy=\"283\" rx=\"13.5\" ry=\"12.5\" fill=\"#DDA16F\"/>\u003cpath d=\"M293,287 Q300,292 307,287\" fill=\"none\" stroke=\"#B97F50\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>\u003cpath d=\"M294.3,264 L294.3,276 M300.8,262 L300.8,274 M307.3,265 L307.6,276\" fill=\"none\" stroke=\"#B97F50\" stroke-width=\"2\" stroke-linecap=\"round\"/>\u003c/g>","arm-right-thumb":"\u003cpath d=\"M242,350 Q276,344 282,314\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"38\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003cpath d=\"M242,350 Q276,344 282,314\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"28\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003cpath d=\"M287,294 L287,278\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"19\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003cpath d=\"M287,294 L287,278\" fill=\"none\" stroke=\"#DDA16F\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003ccircle cx=\"284\" cy=\"306\" r=\"14\" fill=\"#DDA16F\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M273,303 L292,303 M273,310 L292,310\" fill=\"none\" stroke=\"#B97F50\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>","arm-right-fist":"\u003cpath d=\"M242,350 Q292,342 306,296\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"38\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003cpath d=\"M242,350 Q292,342 306,296\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"28\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003ccircle cx=\"310\" cy=\"286\" r=\"15\" fill=\"#DDA16F\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M299,283 L320,283 M299,291 L320,291\" fill=\"none\" stroke=\"#B97F50\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>","arm-left-fist":"\u003cg transform=\"matrix(-1 0 0 1 400 0)\">\u003cpath d=\"M242,350 Q292,342 306,296\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"38\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003cpath d=\"M242,350 Q292,342 306,296\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"28\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003ccircle cx=\"310\" cy=\"286\" r=\"15\" fill=\"#DDA16F\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M299,283 L320,283 M299,291 L320,291\" fill=\"none\" stroke=\"#B97F50\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>\u003c/g>","arm-left-chin":"\u003cpath d=\"M158,350 Q136,322 172,312\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"38\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003cpath d=\"M158,350 Q136,322 172,312\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"28\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003ccircle cx=\"182\" cy=\"308\" r=\"13\" fill=\"#DDA16F\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>","arms-namaste":"\u003cpath d=\"M200,334 C191,334 183,341 180.5,353 C178.5,363 179,373 181,380 Q178,387 171,391 L176,408 Q190,404 200,400 Z\" fill=\"#DDA16F\"/>\u003cpath d=\"M200,334 C191,334 183,341 180.5,353 C178.5,363 179,373 181,380 Q178,387 171,391 M176,408 Q190,404 200,400\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M184,353 Q188,352 191,349\" fill=\"none\" stroke=\"#B97F50\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>\u003cpath d=\"M188,345 Q191,340 196,338.5\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-linecap=\"round\" opacity=\"0.35\"/>\u003cg transform=\"matrix(-1 0 0 1 400 0)\">\u003cpath d=\"M200,334 C191,334 183,341 180.5,353 C178.5,363 179,373 181,380 Q178,387 171,391 L176,408 Q190,404 200,400 Z\" fill=\"#DDA16F\"/>\u003cpath d=\"M200,334 C191,334 183,341 180.5,353 C178.5,363 179,373 181,380 Q178,387 171,391 M176,408 Q190,404 200,400\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M184,353 Q188,352 191,349\" fill=\"none\" stroke=\"#B97F50\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>\u003cpath d=\"M188,345 Q191,340 196,338.5\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-linecap=\"round\" opacity=\"0.35\"/>\u003c/g>\u003cpath d=\"M158,350 C144,382 150,410 178,401\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"36\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003cpath d=\"M158,350 C144,382 150,410 178,401\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"26\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003cpath d=\"M168,389 Q165,401 169,413\" fill=\"none\" stroke=\"#E7DDD2\" stroke-width=\"3.5\" stroke-linecap=\"round\"/>\u003cg transform=\"matrix(-1 0 0 1 400 0)\">\u003cpath d=\"M158,350 C144,382 150,410 178,401\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"36\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003cpath d=\"M158,350 C144,382 150,410 178,401\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"26\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003cpath d=\"M168,389 Q165,401 169,413\" fill=\"none\" stroke=\"#E7DDD2\" stroke-width=\"3.5\" stroke-linecap=\"round\"/>\u003c/g>\u003cpath d=\"M200,341 Q194.5,362 195.5,396 L200,398 Z\" fill=\"#B97F50\" opacity=\"0.28\"/>\u003cg transform=\"matrix(-1 0 0 1 400 0)\">\u003cpath d=\"M200,341 Q194.5,362 195.5,396 L200,398 Z\" fill=\"#B97F50\" opacity=\"0.28\"/>\u003c/g>\u003cpath d=\"M200,339 L200,396\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>","head":"\u003ccircle cx=\"121\" cy=\"240\" r=\"16\" fill=\"#DDA16F\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003ccircle cx=\"279\" cy=\"240\" r=\"16\" fill=\"#DDA16F\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M117,234 Q111,241 118,248\" fill=\"none\" stroke=\"#B97F50\" stroke-width=\"4\" stroke-linecap=\"round\"/>\u003cpath d=\"M283,234 Q289,241 282,248\" fill=\"none\" stroke=\"#B97F50\" stroke-width=\"4\" stroke-linecap=\"round\"/>\u003cellipse cx=\"200\" cy=\"232\" rx=\"80\" ry=\"76\" fill=\"#DDA16F\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M195,260 Q200,264 205,260\" fill=\"none\" stroke=\"#B97F50\" stroke-width=\"3.5\" stroke-linecap=\"round\"/>","hair":"\u003cpath d=\"M124,218 Q114,150 200,147 Q286,150 276,218 Q262,198 246,201 Q232,188 214,197 Q200,186 186,197 Q168,188 154,201 Q138,198 124,218 Z\" fill=\"#2A1A2B\" stroke=\"#2A1A2B\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M196,150 Q186,132 198,124 Q194,138 206,146\" fill=\"#2A1A2B\" stroke=\"#2A1A2B\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M150,176 Q176,160 206,162\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"4\" stroke-linecap=\"round\" opacity=\"0.18\"/>\u003cpath d=\"M125,212 Q119,232 128,246 L135,241 Q130,228 135,212 Z\" fill=\"#2A1A2B\" stroke=\"#2A1A2B\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M275,212 Q281,232 272,246 L265,241 Q270,228 265,212 Z\" fill=\"#2A1A2B\" stroke=\"#2A1A2B\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>","cheeks":"\u003cellipse cx=\"146\" cy=\"268\" rx=\"13\" ry=\"8\" fill=\"#E9876F\" opacity=\"0.5\"/>\u003cellipse cx=\"254\" cy=\"268\" rx=\"13\" ry=\"8\" fill=\"#E9876F\" opacity=\"0.5\"/>","hat":"\u003ccircle cx=\"148\" cy=\"128\" r=\"32\" fill=\"#2A1A2B\" stroke=\"#2A1A2B\" stroke-width=\"10\"/>\u003ccircle cx=\"174\" cy=\"110\" r=\"30\" fill=\"#2A1A2B\" stroke=\"#2A1A2B\" stroke-width=\"10\"/>\u003ccircle cx=\"200\" cy=\"102\" r=\"40\" fill=\"#2A1A2B\" stroke=\"#2A1A2B\" stroke-width=\"10\"/>\u003ccircle cx=\"226\" cy=\"110\" r=\"30\" fill=\"#2A1A2B\" stroke=\"#2A1A2B\" stroke-width=\"10\"/>\u003ccircle cx=\"252\" cy=\"128\" r=\"32\" fill=\"#2A1A2B\" stroke=\"#2A1A2B\" stroke-width=\"10\"/>\u003crect x=\"132\" y=\"118\" width=\"136\" height=\"40\" fill=\"#2A1A2B\" stroke=\"#2A1A2B\" stroke-width=\"10\"/>\u003ccircle cx=\"148\" cy=\"128\" r=\"32\" fill=\"#FFFFFF\" />\u003ccircle cx=\"174\" cy=\"110\" r=\"30\" fill=\"#FFFFFF\" />\u003ccircle cx=\"200\" cy=\"102\" r=\"40\" fill=\"#FFFFFF\" />\u003ccircle cx=\"226\" cy=\"110\" r=\"30\" fill=\"#FFFFFF\" />\u003ccircle cx=\"252\" cy=\"128\" r=\"32\" fill=\"#FFFFFF\" />\u003crect x=\"132\" y=\"118\" width=\"136\" height=\"40\" fill=\"#FFFFFF\" />\u003cpath d=\"M170,150 Q165,132 172,116 M230,150 Q235,132 228,116 M200,148 Q197,128 202,108\" fill=\"none\" stroke=\"#E7DDD2\" stroke-width=\"3.5\" stroke-linecap=\"round\"/>\u003crect x=\"122\" y=\"148\" width=\"156\" height=\"38\" rx=\"16\" fill=\"#FFFFFF\"/>\u003crect x=\"124.5\" y=\"161\" width=\"151\" height=\"12\" fill=\"#F2A900\"/>\u003crect x=\"122\" y=\"148\" width=\"156\" height=\"38\" rx=\"16\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>","eyes-open":"\u003cellipse cx=\"170\" cy=\"242\" rx=\"12\" ry=\"15\" fill=\"#3A2218\"/>\u003ccircle cx=\"174.5\" cy=\"235.5\" r=\"4.5\" fill=\"#FFFFFF\"/>\u003ccircle cx=\"166\" cy=\"248\" r=\"2\" fill=\"#FFFFFF\"/>\u003cellipse cx=\"230\" cy=\"242\" rx=\"12\" ry=\"15\" fill=\"#3A2218\"/>\u003ccircle cx=\"234.5\" cy=\"235.5\" r=\"4.5\" fill=\"#FFFFFF\"/>\u003ccircle cx=\"226\" cy=\"248\" r=\"2\" fill=\"#FFFFFF\"/>","eyes-blink":"\u003cpath d=\"M157,244 Q170,249 183,244\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M217,244 Q230,249 243,244\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>","eyes-happy":"\u003cpath d=\"M157,246 Q170,230 183,246\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M217,246 Q230,230 243,246\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>","eyes-wink":"\u003cellipse cx=\"170\" cy=\"242\" rx=\"12\" ry=\"15\" fill=\"#3A2218\"/>\u003ccircle cx=\"174.5\" cy=\"235.5\" r=\"4.5\" fill=\"#FFFFFF\"/>\u003ccircle cx=\"166\" cy=\"248\" r=\"2\" fill=\"#FFFFFF\"/>\u003cpath d=\"M217,246 Q230,230 243,246\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>","eyes-star":"\u003cellipse cx=\"170\" cy=\"242\" rx=\"13\" ry=\"15\" fill=\"#3A2218\"/>\u003cpath d=\"M170,232 L172.1,239.9 L180,242 L172.1,244.1 L170,252 L167.9,244.1 L160,242 L167.9,239.9 Z\" fill=\"#F2A900\"/>\u003ccircle cx=\"176\" cy=\"234\" r=\"2.2\" fill=\"#FFFFFF\"/>\u003cellipse cx=\"230\" cy=\"242\" rx=\"13\" ry=\"15\" fill=\"#3A2218\"/>\u003cpath d=\"M230,232 L232.1,239.9 L240,242 L232.1,244.1 L230,252 L227.9,244.1 L220,242 L227.9,239.9 Z\" fill=\"#F2A900\"/>\u003ccircle cx=\"236\" cy=\"234\" r=\"2.2\" fill=\"#FFFFFF\"/>","eyes-wide":"\u003cellipse cx=\"170\" cy=\"241\" rx=\"14\" ry=\"17\" fill=\"#FFFFFF\" stroke=\"#2A1A2B\" stroke-width=\"3.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003ccircle cx=\"170\" cy=\"243\" r=\"8.5\" fill=\"#3A2218\"/>\u003ccircle cx=\"173\" cy=\"239\" r=\"3\" fill=\"#FFFFFF\"/>\u003cellipse cx=\"230\" cy=\"241\" rx=\"14\" ry=\"17\" fill=\"#FFFFFF\" stroke=\"#2A1A2B\" stroke-width=\"3.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003ccircle cx=\"230\" cy=\"243\" r=\"8.5\" fill=\"#3A2218\"/>\u003ccircle cx=\"233\" cy=\"239\" r=\"3\" fill=\"#FFFFFF\"/>","eyes-sad":"\u003cellipse cx=\"170\" cy=\"246\" rx=\"11\" ry=\"12.5\" fill=\"#3A2218\"/>\u003ccircle cx=\"173.5\" cy=\"241\" r=\"3.5\" fill=\"#FFFFFF\"/>\u003cellipse cx=\"230\" cy=\"246\" rx=\"11\" ry=\"12.5\" fill=\"#3A2218\"/>\u003ccircle cx=\"233.5\" cy=\"241\" r=\"3.5\" fill=\"#FFFFFF\"/>","eyes-up":"\u003cellipse cx=\"174\" cy=\"237\" rx=\"12\" ry=\"15\" fill=\"#3A2218\"/>\u003ccircle cx=\"178.5\" cy=\"230.5\" r=\"4.5\" fill=\"#FFFFFF\"/>\u003ccircle cx=\"170\" cy=\"243\" r=\"2\" fill=\"#FFFFFF\"/>\u003cellipse cx=\"234\" cy=\"237\" rx=\"12\" ry=\"15\" fill=\"#3A2218\"/>\u003ccircle cx=\"238.5\" cy=\"230.5\" r=\"4.5\" fill=\"#FFFFFF\"/>\u003ccircle cx=\"230\" cy=\"243\" r=\"2\" fill=\"#FFFFFF\"/>","brows-normal":"\u003cpath d=\"M160,220 Q170,213 181,218\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"4.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M219,218 Q230,213 240,220\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"4.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>","brows-raised":"\u003cpath d=\"M159,212 Q170,203 182,209\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"4.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M218,209 Q230,203 241,212\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"4.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>","brows-sad":"\u003cpath d=\"M159,221 Q170,220 181,212\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"4.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M219,212 Q230,220 241,221\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"4.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>","brows-think":"\u003cpath d=\"M160,221 Q170,215 181,219\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"4.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M219,210 Q230,202 241,210\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"4.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>","mouth-smile-open":"\u003cpath d=\"M180,270 Q200,276 220,270 Q218,296 200,296 Q182,296 180,270 Z\" fill=\"#6B2A33\"/>\u003cpath d=\"M188,290 Q200,282 212,290 Q206,296 200,296 Q194,296 188,290 Z\" fill=\"#E97B7B\"/>\u003cpath d=\"M180,270 Q200,276 220,270 Q218,296 200,296 Q182,296 180,270 Z\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>","mouth-smile":"\u003cpath d=\"M184,272 Q200,286 216,272\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>","mouth-grin":"\u003cpath d=\"M172,266 Q200,274 228,266 Q226,304 200,304 Q174,304 172,266 Z\" fill=\"#6B2A33\"/>\u003cpath d=\"M184,296 Q200,286 216,296 Q208,304 200,304 Q192,304 184,296 Z\" fill=\"#E97B7B\"/>\u003cpath d=\"M176,268 Q200,275 224,268 L223,275 Q200,282 177,275 Z\" fill=\"#FFFFFF\"/>\u003cpath d=\"M172,266 Q200,274 228,266 Q226,304 200,304 Q174,304 172,266 Z\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>","mouth-o":"\u003cellipse cx=\"200\" cy=\"282\" rx=\"10\" ry=\"12\" fill=\"#6B2A33\" stroke=\"#2A1A2B\" stroke-width=\"4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>","mouth-o-small":"\u003cellipse cx=\"203\" cy=\"282\" rx=\"7\" ry=\"8\" fill=\"#6B2A33\" stroke=\"#2A1A2B\" stroke-width=\"4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>","mouth-frown":"\u003cpath d=\"M186,286 Q200,274 214,286\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>","mouth-smirk":"\u003cpath d=\"M187,276 Q204,286 219,270\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>","mouth-flat":"\u003cpath d=\"M189,281 Q196,277 203,280 Q208,283 213,279\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"4.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>","fx-ticks":"\u003cpath d=\"M90,196 L108,206 M84,226 L104,228 M92,256 L108,248\" fill=\"none\" stroke=\"#F2A900\" stroke-width=\"6\" stroke-linecap=\"round\"/>","fx-sparkles":"\u003cpath d=\"M330,134 L333.2,146.8 L346,150 L333.2,153.2 L330,166 L326.8,153.2 L314,150 L326.8,146.8 Z\" fill=\"#F2A900\" stroke=\"#2A1A2B\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M76,185 L78.1,193.9 L87,196 L78.1,198.1 L76,207 L73.9,198.1 L65,196 L73.9,193.9 Z\" fill=\"#F2A900\" stroke=\"#2A1A2B\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M344,227 L345.8,234.2 L353,236 L345.8,237.8 L344,245 L342.2,237.8 L335,236 L342.2,234.2 Z\" fill=\"#F2A900\" stroke=\"#2A1A2B\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>","fx-hearts":"\u003cpath d=\"M322,187 C300,171 300,151 312,149 C318,148.2 322,153 322,157 C322,153 326,148.2 332,149 C344,151 344,171 322,187 Z\" fill=\"#F2A900\" stroke=\"#2A1A2B\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M84,227.3 C68.6,216.1 68.6,202.1 77,200.7 C81.2,200.1 84,203.5 84,206.3 C84,203.5 86.8,200.1 91,200.7 C99.4,202.1 99.4,216.1 84,227.3 Z\" fill=\"#4A2545\" stroke=\"#2A1A2B\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>","fx-question":"\u003cpath d=\"M310,128 Q310,104 334,104 Q358,104 358,126 Q358,142 340,148 L338,162\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"16\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003cpath d=\"M310,128 Q310,104 334,104 Q358,104 358,126 Q358,142 340,148 L338,162\" fill=\"none\" stroke=\"#4A2545\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003ccircle cx=\"338\" cy=\"184\" r=\"7.5\" fill=\"#4A2545\" stroke=\"#2A1A2B\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>","fx-exclaim":"\u003crect x=\"318\" y=\"106\" width=\"15\" height=\"46\" rx=\"7.5\" fill=\"#F2A900\" stroke=\"#2A1A2B\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003ccircle cx=\"325.5\" cy=\"168\" r=\"7.5\" fill=\"#F2A900\" stroke=\"#2A1A2B\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>","fx-sweat":"\u003cpath d=\"M284,174 Q297,193 291,202 Q284,209 277,202 Q271,193 284,174 Z\" fill=\"#A9D3EE\" stroke=\"#2A1A2B\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>","fx-wave-lines":"\u003cpath d=\"M322,258 Q331,272 324,286 M334,250 Q348,272 336,294\" fill=\"none\" stroke=\"#F2A900\" stroke-width=\"5\" stroke-linecap=\"round\"/>","fx-confetti":"\u003crect x=\"65\" y=\"111\" width=\"10\" height=\"18\" rx=\"3\" fill=\"#F2A900\" transform=\"rotate(20 70 120)\"/>\u003crect x=\"105\" y=\"61\" width=\"10\" height=\"18\" rx=\"3\" fill=\"#4A2545\" transform=\"rotate(-30 110 70)\"/>\u003crect x=\"295\" y=\"57\" width=\"10\" height=\"18\" rx=\"3\" fill=\"#E8742A\" transform=\"rotate(40 300 66)\"/>\u003crect x=\"339\" y=\"111\" width=\"10\" height=\"18\" rx=\"3\" fill=\"#F2A900\" transform=\"rotate(-15 344 120)\"/>\u003crect x=\"55\" y=\"271\" width=\"10\" height=\"18\" rx=\"3\" fill=\"#E8742A\" transform=\"rotate(60 60 280)\"/>\u003crect x=\"345\" y=\"291\" width=\"10\" height=\"18\" rx=\"3\" fill=\"#4A2545\" transform=\"rotate(25 350 300)\"/>\u003crect x=\"81\" y=\"351\" width=\"10\" height=\"18\" rx=\"3\" fill=\"#F2A900\" transform=\"rotate(-40 86 360)\"/>\u003crect x=\"325\" y=\"371\" width=\"10\" height=\"18\" rx=\"3\" fill=\"#E8742A\" transform=\"rotate(10 330 380)\"/>\u003ccircle cx=\"150\" cy=\"50\" r=\"6\" fill=\"#F2A900\"/>\u003ccircle cx=\"250\" cy=\"40\" r=\"6\" fill=\"#4A2545\"/>\u003ccircle cx=\"40\" cy=\"200\" r=\"6\" fill=\"#4A2545\"/>\u003ccircle cx=\"364\" cy=\"200\" r=\"6\" fill=\"#F2A900\"/>"},"holdBack":"\u003cpath d=\"M158,350 Q132,382 128,430\" fill=\"none\" stroke=\"#2A1A2B\" stroke-width=\"38\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003cpath d=\"M158,350 Q132,382 128,430\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"28\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003cpath d=\"M100,440 Q100,458 120,460 Q140,458 142,440 Z\" fill=\"#DDA16F\" stroke=\"#2A1A2B\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M110,452 L110,457 M120,453 L120,459 M130,452 L130,457\" fill=\"none\" stroke=\"#B97F50\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>","holdFront":"","steam":["\u003cpath d=\"M106,372 C98,360 114,352 106,338 C100,328 108,320 106,312\" fill=\"none\" stroke=\"#CDBFB3\" stroke-width=\"5\" stroke-linecap=\"round\"/>","\u003cpath d=\"M124,368 C116,354 132,346 124,330 C118,320 126,312 124,302\" fill=\"none\" stroke=\"#CDBFB3\" stroke-width=\"5\" stroke-linecap=\"round\"/>","\u003cpath d=\"M142,372 C134,360 150,352 142,338\" fill=\"none\" stroke=\"#CDBFB3\" stroke-width=\"5\" stroke-linecap=\"round\"/>"],"pivots":{"root":[200,566],"head":[200,310],"hat":[200,186],"eyes":[200,242],"mouth":[200,280],"brows":[200,216],"arm-left":[156,346],"arm-right":[244,346],"arm-front":[156,346],"arms":[200,346],"bowl":[118,446],"steam":[124,372],"ladle":[298,300],"effects":[200,300]},"defaults":{"eyes":"eyes-open","brows":"brows-normal","mouth":"mouth-smile-open","armLeft":"arm-left-hold","armRight":"arm-right-ladle","armFront":null,"bowl":true,"steam":true,"ladle":true,"cheeks":true,"effects":[]},"order":["happy","excited","thinking","surprised","winking","sad","cooking","welcome","order-confirmed","oops","thank-you","celebration"],"states":{"happy":{"title":"Happy","eyes":"eyes-happy","mouth":"mouth-smile-open","effects":["fx-ticks"],"use":"Home when tomorrow's meal is chosen","motion":{"root":"bounce","head":"tilt","armRight":"stir","armLeft":"hold","enter":"pop"}},"excited":{"title":"Excited","eyes":"eyes-star","brows":"brows-raised","mouth":"mouth-grin","armLeft":"arm-left-fist","armRight":"arm-right-fist","bowl":false,"steam":false,"ladle":false,"effects":["fx-sparkles"],"use":"Free meal claimed, plan activated","motion":{"root":"bounce-fast","head":"bob","armRight":"pump","armLeft":"pump","enter":"jump"}},"thinking":{"title":"Thinking","eyes":"eyes-up","brows":"brows-think","mouth":"mouth-flat","armLeft":null,"armFront":"arm-left-chin","armRight":"arm-right-down","bowl":false,"steam":false,"ladle":false,"effects":["fx-question"],"use":"Home before choosing: \"What's for tomorrow?\"","motion":{"root":"breath","head":"think","armRight":null,"armLeft":null,"enter":"pop"}},"surprised":{"title":"Surprised","eyes":"eyes-wide","brows":"brows-raised","mouth":"mouth-o","armLeft":"arm-left-down","armRight":"arm-right-down","bowl":false,"steam":false,"ladle":false,"effects":["fx-exclaim"],"use":"Kitchen-closure notice, price breakdown","motion":{"root":"breath","head":"tilt","armRight":null,"armLeft":null,"enter":"startle"}},"winking":{"title":"Winking","eyes":"eyes-wink","mouth":"mouth-smirk","armRight":"arm-right-thumb","ladle":false,"effects":["fx-sparkles"],"use":"Credits earned or applied","motion":{"root":"bounce","head":"tilt","armRight":"bob","armLeft":"hold","enter":"pop"}},"sad":{"title":"Sad","eyes":"eyes-sad","brows":"brows-sad","mouth":"mouth-frown","armLeft":"arm-left-down","armRight":"arm-right-down","bowl":false,"steam":false,"ladle":false,"cheeks":false,"use":"Skipped day, paused plan, empty states","motion":{"root":"breath","head":"droop","armRight":null,"armLeft":null,"enter":"droop"}},"cooking":{"title":"Cooking","eyes":"eyes-happy","mouth":"mouth-smile","use":"Morning \"being cooked\" status, loading","motion":{"root":"bounce","head":"tilt","armRight":"stir-fast","armLeft":"hold","enter":"pop"}},"welcome":{"title":"Welcome","eyes":"eyes-open","mouth":"mouth-smile-open","armLeft":"arm-left-down","armRight":"arm-right-wave","bowl":false,"steam":false,"ladle":false,"effects":["fx-wave-lines"],"use":"Onboarding, first sign-in","motion":{"root":"bounce","head":"tilt","armRight":"wave","armLeft":null,"enter":"pop"}},"order-confirmed":{"title":"Order confirmed","eyes":"eyes-open","brows":"brows-raised","mouth":"mouth-smile-open","armRight":"arm-right-thumb","ladle":false,"effects":["fx-sparkles"],"use":"Order confirmed (after the 9 PM cutoff)","motion":{"root":"bounce","head":"tilt","armRight":"bob","armLeft":"hold","enter":"jump"}},"oops":{"title":"Oops!","eyes":"eyes-wide","brows":"brows-sad","mouth":"mouth-o-small","armRight":"arm-right-down","ladle":false,"effects":["fx-exclaim","fx-sweat"],"use":"Errors, failed delivery, payment pending","motion":{"root":"breath","head":"tilt","armRight":null,"armLeft":"hold","enter":"shake"}},"thank-you":{"title":"Thank you","eyes":"eyes-happy","mouth":"mouth-smile","armLeft":null,"armRight":null,"armFront":null,"arms":"arms-namaste","bowl":false,"steam":false,"ladle":false,"effects":["fx-hearts"],"use":"Payment received, feedback sent","motion":{"root":"breath","head":"nod","armRight":null,"armLeft":null,"enter":"pop"}},"celebration":{"title":"Celebration","eyes":"eyes-happy","mouth":"mouth-grin","armLeft":"arm-left-fist","bowl":false,"steam":false,"effects":["fx-confetti","fx-sparkles"],"use":"Renewal paid, milestones","motion":{"root":"jump","head":"bob","armRight":"wave","armLeft":"pump","enter":"jump"}}}};
+const NS = 'http://www.w3.org/2000/svg';
+const $ = (s) => document.querySelector(s);
+const FULL = { x: 0, y: 0, w: 400, h: 600 };
+const P = D.parts, PV = D.pivots;
+const M = $('#mascot'), stage = $('#stage');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pct = (v) => (v * 100).toFixed(3) + '%';
+let spd = 1;
+let reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let follow = true;
+
+// ---------- measuring (exact part bounds → small GPU layers) ----------
+const meas = document.createElementNS(NS, 'svg');
+meas.setAttribute('viewBox', '0 0 400 600'); meas.setAttribute('width', '400'); meas.setAttribute('height', '600');
+meas.style.cssText = 'position:absolute;left:-10000px;top:0;visibility:hidden;pointer-events:none';
+document.body.appendChild(meas);
+const boxCache = new Map();
+function bbox(list, pad = 10) {
+  const key = pad + '|' + list.join('|');
+  if (boxCache.has(key)) return boxCache.get(key);
+  const r = measure(list, pad); boxCache.set(key, r); return r;
+}
+// parsed-once SVG fragments; a slot is only touched when its markup really changes
+const fragCache = new Map();
+function put(svg, markup) {
+  if (svg._m === markup) return;
+  svg._m = markup;
+  if (!markup) { svg.replaceChildren(); return; }
+  svg.replaceChildren(frag(markup).cloneNode(true));
+}
+function frag(markup) {
+  let f = fragCache.get(markup);
+  if (!f) {
+    const tmp = document.createElementNS(NS, 'svg'); tmp.innerHTML = markup;
+    f = document.createDocumentFragment(); while (tmp.firstChild) f.appendChild(tmp.firstChild);
+    fragCache.set(markup, f);
+  }
+  return f;
+}
+function measure(list, pad) {
+  let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+  for (const m of list) {
+    if (!m) continue;
+    meas.innerHTML = '<g>' + m + '</g>';
+    const r = meas.firstChild.getBBox();
+    if (!r.width && !r.height) continue;
+    a = Math.min(a, r.x); b = Math.min(b, r.y); c = Math.max(c, r.x + r.width); d = Math.max(d, r.y + r.height);
+  }
+  return { x: a - pad, y: b - pad, w: c - a + 2 * pad, h: d - b + 2 * pad };
+}
+
+// A layer = positioned box + stacked transform wrappers (each wrapper = one animation channel) + svg.
+function layer(box, pivot, parent, wraps = [], host) {
+  const o = document.createElement('div'); o.className = 'L';
+  const pb = parent ? parent.box : FULL;
+  o.style.left = pct((box.x - pb.x) / pb.w); o.style.top = pct((box.y - pb.y) / pb.h);
+  o.style.width = pct(box.w / pb.w); o.style.height = pct(box.h / pb.h);
+  const origin = pivot ? `${pct((pivot[0] - box.x) / box.w)} ${pct((pivot[1] - box.y) / box.h)}` : '50% 50%';
+  let inner = o; const w = {};
+  for (const k of wraps) {
+    const d = document.createElement('div'); d.className = 'W'; d.style.transformOrigin = origin;
+    if (k === 'look' || k === 'tilt') d.classList.add('look');
+    inner.appendChild(d); inner = d; w[k] = d;
+  }
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `${box.x} ${box.y} ${box.w} ${box.h}`);
+  svg.setAttribute('aria-hidden', 'true');
+  inner.appendChild(svg);
+  (host || (parent ? parent.inner : M)).appendChild(o);
+  return { o, w, svg, inner, box };
+}
+
+const holdMarkup = (bowl) => D.holdBack + (bowl ? P.bowl : '') + D.holdFront;
+const ladleArm = (ladle) => (ladle ? P.ladle : '') + P['arm-right-ladle'];
+const keys = (pre) => Object.keys(P).filter((k) => k.startsWith(pre));
+const EYES = keys('eyes-'), BROWS = keys('brows-'), MOUTHS = keys('mouth-');
+
+// ---------- build the rig ----------
+const shadowL = layer(bbox([P.shadow], 4), [200, 566], null, ['loop']);
+shadowL.svg.innerHTML = P.shadow;
+const root = layer(FULL, PV.root, null, ['tilt', 'loop', 'react']);
+root.svg.innerHTML = P.legs + P.body + P.apron + P.neck + P.neckerchief;
+
+const AL = ['arm-left-down', 'arm-left-fist', 'arm-left-wave', 'arms-namaste'].map((k) => P[k]).concat(holdMarkup(true));
+const armL = layer(bbox(AL.concat(D.steam)), PV['arm-left'], root, ['loop', 'react']);
+const steamL = D.steam.map((m, i) => {
+  const l = layer(bbox([m], 8), null, armL, ['loop']);
+  l.svg.innerHTML = m; l.w.loop.className = 'W m-steam';
+  l.w.loop.style.animationDelay = `calc(${(i * 0.8).toFixed(2)}s / var(--spd))`;
+  return l;
+});
+const AR = ['arm-right-down', 'arm-right-wave', 'arm-right-thumb', 'arm-right-fist'].map((k) => P[k]).concat(ladleArm(true));
+const armR = layer(bbox(AR), PV['arm-right'], root, ['loop', 'react']);
+
+const head = layer(bbox([P.head, P.hair, P.hat, P.cheeks, ...EYES.map((k) => P[k]), ...BROWS.map((k) => P[k]), ...MOUTHS.map((k) => P[k])]),
+  PV.head, root, ['loop', 'react', 'look']);
+head.svg.innerHTML = P.head + P.hair;
+const cheeks = layer(bbox([P.cheeks], 4), null, head, []); cheeks.svg.innerHTML = P.cheeks; cheeks.o.classList.add('fade');
+const eyes = layer(bbox(EYES.map((k) => P[k])), PV.eyes, head, ['look', 'blink']);
+const brows = layer(bbox(BROWS.map((k) => P[k])), PV.brows, head, ['react']);
+const mouth = layer(bbox(MOUTHS.map((k) => P[k])), PV.mouth, head, ['react']);
+const hat = layer(bbox([P.hat], 8), PV.hat, head, ['loop', 'react']);
+hat.svg.innerHTML = P.hat; hat.w.loop.className = 'W m-hat';
+const armF = layer(bbox([P['arm-left-chin']]), PV['arm-front'], root, ['loop']);
+
+// ---------- state application ----------
+const full = (s) => Object.assign({}, D.defaults, s);
+let curName = D.order.includes('cooking') ? 'cooking' : D.order[0];
+let faceEyes = 'eyes-open';
+
+function setFace(e, b, m) {
+  put(eyes.svg, P[e]); put(brows.svg, P[b]); put(mouth.svg, P[m]); faceEyes = e;
+}
+function applyParts(s) {
+  const al = s.arms || s.armLeft;
+  put(armL.svg, al === 'arm-left-hold' ? holdMarkup(s.bowl) : (al ? P[al] : ''));
+  const showSteam = al === 'arm-left-hold' && s.bowl && s.steam;
+  steamL.forEach((l) => { if (l.o.hidden === showSteam) l.o.hidden = !showSteam; });
+  put(armR.svg, s.armRight === 'arm-right-ladle' ? ladleArm(s.ladle) : (s.armRight ? P[s.armRight] : ''));
+  put(armF.svg, s.armFront ? P[s.armFront] : '');
+  setFace(s.eyes, s.brows, s.mouth);
+  const op = s.cheeks ? '1' : '0';
+  if (cheeks.o.style.opacity !== op) cheeks.o.style.opacity = op;
+}
+function applyLoops(mo) {
+  const set = (el, cls) => { const c = 'W' + (cls ? ' ' + cls : '') + (el.classList.contains('look') ? ' look' : ''); if (el.className !== c) el.className = c; };
+  set(root.w.loop, 'm-root-' + mo.root);
+  set(shadowL.w.loop, 'm-shadow-' + mo.root);
+  set(head.w.loop, 'm-head-' + mo.head);
+  set(armR.w.loop, mo.armRight ? 'm-armR-' + mo.armRight : '');
+  set(armL.w.loop, mo.armLeft ? 'm-armL-' + mo.armLeft : '');
+}
+
+// ---------- effects ----------
+let fx = [], confettiEl = null;
+function clearFx() { fx.forEach((l) => l.o.remove()); fx = []; if (confettiEl) { confettiEl.remove(); confettiEl = null; } }
+function popIn(el, delay) {
+  return el.animate([
+    { opacity: 0, transform: 'scale(.3) rotate(-14deg)' },
+    { opacity: 1, transform: 'scale(1.18) rotate(4deg)', offset: .6 },
+    { opacity: 1, transform: 'scale(.95) rotate(-1deg)', offset: .82 },
+    { opacity: 1, transform: 'none' }],
+    { duration: 480 / spd, delay: delay / spd, easing: 'cubic-bezier(.25,.8,.35,1)', fill: 'backwards' });
+}
+function addFx(id, i, animate) {
+  if (id === 'fx-confetti') { confetti(); return null; }
+  const l = layer(bbox([P[id]], 6), null, root, ['pop', 'loop']);
+  put(l.svg, P[id]); l.w.loop.className = 'W fx-' + id.slice(3);
+  if (animate && !reduced) popIn(l.w.pop, 180 + i * 110);
+  fx.push(l); return l;
+}
+function setEffects(list, animate) { clearFx(); list.forEach((id, i) => addFx(id, i, animate)); }
+function confetti() {
+  confettiEl = document.createElement('div'); confettiEl.className = 'confetti'; M.appendChild(confettiEl);
+  const cols = ['#F2A900', '#4A2545', '#E8742A', '#E9876F', '#F2A900'];
+  for (let i = 0; i < 20; i++) {
+    const p = document.createElement('i');
+    p.style.left = (4 + Math.random() * 92).toFixed(1) + '%';
+    p.style.width = (1.8 + Math.random() * 1.4).toFixed(2) + '%';
+    p.style.height = (2.4 + Math.random() * 1.6).toFixed(2) + '%';
+    p.style.background = cols[i % cols.length];
+    if (i % 3 === 0) p.style.borderRadius = '50%';
+    confettiEl.appendChild(p);
+    if (reduced) { p.style.top = (Math.random() * 70).toFixed(1) + '%'; continue; }
+    const dx = ((Math.random() - .5) * 700).toFixed(0), dy = (4200 + Math.random() * 1400).toFixed(0), rot = (300 + Math.random() * 500).toFixed(0);
+    p.animate([
+      { transform: 'translate(0,0) rotate(0deg)', opacity: 0 },
+      { opacity: 1, offset: .08 },
+      { opacity: 1, offset: .75 },
+      { transform: `translate(${dx}%, ${dy}%) rotate(${rot}deg)`, opacity: 0 }],
+      { duration: (1900 + Math.random() * 1300) / spd, delay: Math.random() * 1600 / spd, iterations: Infinity, easing: 'cubic-bezier(.25,.6,.45,1)' });
+  }
+}
+
+// ---------- choreography ----------
+const SQUASH = 'scale(1.07,.9)';
+const ENTER = {
+  pop: { dur: 600, k: [
+    { transform: SQUASH, easing: 'cubic-bezier(.2,.8,.4,1)' },
+    { transform: 'translateY(-3.2%) scale(.95,1.07)', offset: .35, easing: 'cubic-bezier(.5,0,.8,.5)' },
+    { transform: 'translateY(0) scale(1.04,.96)', offset: .66, easing: 'ease-out' },
+    { transform: 'translateY(0) scale(.99,1.01)', offset: .84 },
+    { transform: 'none' }] },
+  jump: { dur: 780, k: [
+    { transform: SQUASH, easing: 'cubic-bezier(.2,.8,.4,1)' },
+    { transform: 'translateY(-7%) scale(.94,1.08)', offset: .38, easing: 'cubic-bezier(.55,0,.85,.45)' },
+    { transform: 'translateY(0) scale(1.06,.93)', offset: .7, easing: 'ease-out' },
+    { transform: 'translateY(0) scale(.99,1.01)', offset: .86 },
+    { transform: 'none' }] },
+  startle: { dur: 680, k: [
+    { transform: SQUASH, easing: 'cubic-bezier(.1,.9,.3,1)' },
+    { transform: 'translateY(-4.6%) scale(.92,1.1)', offset: .26, easing: 'cubic-bezier(.5,0,.8,.5)' },
+    { transform: 'translateY(0) scale(1.05,.95)', offset: .58 },
+    { transform: 'translateY(-.8%) scale(1,1)', offset: .78 },
+    { transform: 'none' }] },
+  shake: { dur: 680, k: [
+    { transform: SQUASH },
+    { transform: 'translateX(0) rotate(0)', offset: .16 },
+    { transform: 'translateX(-2.2%) rotate(-2.5deg)', offset: .3 },
+    { transform: 'translateX(2.2%) rotate(2.5deg)', offset: .45 },
+    { transform: 'translateX(-1.4%) rotate(-1.5deg)', offset: .6 },
+    { transform: 'translateX(.8%) rotate(.6deg)', offset: .75 },
+    { transform: 'none' }] },
+  droop: { dur: 820, k: [
+    { transform: SQUASH, easing: 'ease-out' },
+    { transform: 'translateY(.6%) scale(1.02,.97)', offset: .45, easing: 'ease-in-out' },
+    { transform: 'none' }] },
+};
+const HOP = [
+  { transform: 'none', easing: 'cubic-bezier(.3,0,.6,1)' },
+  { transform: 'scale(1.06,.92)', offset: .14, easing: 'cubic-bezier(.2,.8,.4,1)' },
+  { transform: 'translateY(-6%) scale(.95,1.06)', offset: .45, easing: 'cubic-bezier(.55,0,.85,.45)' },
+  { transform: 'scale(1.05,.95)', offset: .74, easing: 'ease-out' },
+  { transform: 'none' }];
+const HAT_FOLLOW = [
+  { transform: 'none' }, { transform: 'translateY(-7%) rotate(-7deg)', offset: .3 },
+  { transform: 'translateY(0) rotate(4deg)', offset: .58 }, { transform: 'rotate(-2deg)', offset: .8 }, { transform: 'none' }];
+const HEAD_FOLLOW = [{ transform: 'none' }, { transform: 'rotate(-3deg)', offset: .4 }, { transform: 'rotate(1.5deg)', offset: .75 }, { transform: 'none' }];
+const MOUTH_TALK = [{ transform: 'none' }, { transform: 'scale(1.12,1.3)', offset: .4 }, { transform: 'scale(.96,.9)', offset: .7 }, { transform: 'none' }];
+
+const reactEls = () => [root.w.react, hat.w.react, head.w.react, mouth.w.react, brows.w.react, armL.w.react, armR.w.react];
+const cancelReact = () => reactEls().forEach((e) => e.getAnimations().forEach((a) => a.cancel()));
+
+let token = 0;
+async function setState(name, opts = {}) {
+  const s = full(D.states[name]); const mo = s.motion; curName = name; const t = ++token; tickleT++;
+  updateUI(name);
+  if (opts.instant || reduced) {
+    applyParts(s); applyLoops(mo); setEffects(s.effects, false);
+    if (reduced && !opts.instant) M.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 200 });
+    return;
+  }
+  cancelReact();
+  const sq = root.w.react.animate([{ transform: 'none' }, { transform: SQUASH }], { duration: 110 / spd, easing: 'cubic-bezier(.45,0,.75,.6)', fill: 'forwards' });
+  try { await sq.finished; } catch (e) { return; }
+  if (t !== token) return;
+  applyParts(s); applyLoops(mo); setEffects(s.effects, true);
+  const E = ENTER[mo.enter] || ENTER.pop;
+  root.w.react.animate(E.k, { duration: E.dur / spd });
+  sq.cancel();
+  hat.w.react.animate(HAT_FOLLOW, { duration: 760 / spd, delay: 70 / spd });
+  head.w.react.animate(HEAD_FOLLOW, { duration: 620 / spd, delay: 40 / spd });
+  mouth.w.react.animate(MOUTH_TALK, { duration: 340 / spd, delay: 60 / spd });
+  if (mo.enter === 'startle') brows.w.react.animate([{ transform: 'none' }, { transform: 'translateY(-40%)', offset: .3 }, { transform: 'none' }], { duration: 640 / spd });
+}
+
+// ---------- reactions ----------
+let tickleT = 0;
+function restoreFace(t, ms) {
+  setTimeout(() => {
+    if (t !== tickleT) return;
+    const s = full(D.states[curName]); setFace(s.eyes, s.brows, s.mouth);
+    if (!reduced) mouth.w.react.animate(MOUTH_TALK, { duration: 300 / spd });
+  }, ms / spd);
+}
+function tickle() {
+  const t = ++tickleT;
+  setFace('eyes-happy', 'brows-raised', 'mouth-grin');
+  if (!reduced) {
+    cancelReact();
+    root.w.react.animate(HOP, { duration: 700 / spd });
+    hat.w.react.animate(HAT_FOLLOW, { duration: 820 / spd, delay: 90 / spd });
+    mouth.w.react.animate(MOUTH_TALK, { duration: 340 / spd });
+    if (!fx.some((l) => l.w.loop.classList.contains('fx-sparkles'))) {
+      const l = addFx('fx-sparkles', 0, true);
+      setTimeout(() => { if (!l) return; l.w.pop.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.6)' }], { duration: 260 / spd, fill: 'forwards' })
+        .finished.then(() => { l.o.remove(); fx = fx.filter((x) => x !== l); }).catch(() => {}); }, 1100 / spd);
+    }
+  }
+  restoreFace(t, 1150);
+}
+function hatPop() {
+  const t = ++tickleT;
+  setFace('eyes-up', 'brows-raised', 'mouth-o');
+  if (!reduced) {
+    hat.w.react.getAnimations().forEach((a) => a.cancel());
+    hat.w.react.animate([
+      { transform: 'none', easing: 'cubic-bezier(.2,.8,.4,1)' },
+      { transform: 'translateY(-48%) rotate(-16deg)', offset: .36, easing: 'cubic-bezier(.6,0,.9,.6)' },
+      { transform: 'translateY(0) rotate(7deg)', offset: .68, easing: 'ease-out' },
+      { transform: 'translateY(-5%) rotate(-3deg)', offset: .84 },
+      { transform: 'none' }], { duration: 980 / spd });
+    root.w.react.animate([{ transform: 'none' }, { transform: 'scale(1.03,.97)', offset: .62 }, { transform: 'scale(.99,1.01)', offset: .8 }, { transform: 'none' }], { duration: 980 / spd });
+  }
+  restoreFace(t, 1000);
+}
+M.addEventListener('click', (e) => {
+  const r = M.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width * 400, y = (e.clientY - r.top) / r.height * 600;
+  stopTour();
+  if (e.detail && y < 192 && x > 110 && x < 290) hatPop(); else tickle();
+});
+M.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tickle(); } });
+
+// ---------- blink + idle glances ----------
+const OPEN = new Set(['eyes-open', 'eyes-star', 'eyes-wide', 'eyes-sad', 'eyes-up']);
+const BLINK = [{ transform: 'scaleY(1)' }, { transform: 'scaleY(.08)', offset: .45 }, { transform: 'scaleY(1)' }];
+function blinkLoop() {
+  setTimeout(() => {
+    if (!reduced && OPEN.has(faceEyes) && !document.hidden) {
+      const a = eyes.w.blink.animate(BLINK, { duration: 150, easing: 'ease-in-out' });
+      if (Math.random() < .2) a.finished.then(() => eyes.w.blink.animate(BLINK, { duration: 150, delay: 90 })).catch(() => {});
+    }
+    blinkLoop();
+  }, 2200 + Math.random() * 3200);
+}
+let lastMove = 0;
+function glanceLoop() {
+  setTimeout(() => {
+    if (!reduced && !document.hidden && performance.now() - lastMove > 2500 && OPEN.has(faceEyes)) {
+      const dir = Math.random() < .5 ? -1 : 1, up = Math.random() < .3 ? -4 : 0;
+      eyes.w.look.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${dir * 6}%,${up}%)`, offset: .14 }, { transform: `translate(${dir * 6}%,${up}%)`, offset: .78 }, { transform: 'translate(0,0)' }], { duration: 1400, easing: 'ease-in-out' });
+      head.w.look.animate([{ transform: 'none' }, { transform: `rotate(${dir * 2.2}deg)`, offset: .2 }, { transform: `rotate(${dir * 2.2}deg)`, offset: .75 }, { transform: 'none' }], { duration: 1400, easing: 'ease-in-out' });
+    }
+    glanceLoop();
+  }, 4200 + Math.random() * 3800);
+}
+
+// ---------- eyes follow pointer (only runs while settling) ----------
+const tgt = { x: 0, y: 0 }, cv = { x: 0, y: 0 }; let raf = 0;
+function kick() { if (!raf) raf = requestAnimationFrame(step); }
+function step() {
+  cv.x += (tgt.x - cv.x) * .14; cv.y += (tgt.y - cv.y) * .14;
+  eyes.w.look.style.transform = `translate(${(cv.x * 7).toFixed(2)}%,${(cv.y * 7).toFixed(2)}%)`;
+  head.w.look.style.transform = `rotate(${(cv.x * 4).toFixed(2)}deg) translate(${(cv.x * 1.2).toFixed(2)}%,${(cv.y * 1).toFixed(2)}%)`;
+  raf = Math.abs(tgt.x - cv.x) + Math.abs(tgt.y - cv.y) > .002 ? requestAnimationFrame(step) : 0;
+}
+stage.addEventListener('pointermove', (e) => {
+  if (!follow || reduced) return;
+  const r = M.getBoundingClientRect();
+  tgt.x = clamp((e.clientX - (r.left + r.width / 2)) / (r.width * .9), -1, 1);
+  tgt.y = clamp((e.clientY - (r.top + r.height * .4)) / (r.height * .6), -1, 1);
+  lastMove = performance.now(); kick();
+});
+const center = () => { tgt.x = 0; tgt.y = 0; kick(); };
+stage.addEventListener('pointerleave', center);
+stage.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') setTimeout(center, 600); });
+
+// ---------- tilt ----------
+let tiltOn = false, gotTilt = false;
+function onTilt(e) {
+  if (e.gamma == null) return; gotTilt = true;
+  const g = clamp(e.gamma, -30, 30);
+  root.w.tilt.style.transform = `rotate(${(g * .22).toFixed(2)}deg) translateX(${(g * .08).toFixed(2)}%)`;
+  if (follow && !reduced) { tgt.x = clamp(g / 30, -1, 1); kick(); }
+}
+$('#tilt').addEventListener('click', async () => {
+  const b = $('#tilt'), note = $('#tiltNote');
+  if (tiltOn) { window.removeEventListener('deviceorientation', onTilt); tiltOn = false; b.textContent = 'Turn on'; b.setAttribute('aria-pressed', 'false'); root.w.tilt.style.transform = ''; center(); return; }
+  try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) { const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') throw 0; } } catch (e) { note.textContent = 'Tilt permission was not given.'; return; }
+  window.addEventListener('deviceorientation', onTilt); tiltOn = true; gotTilt = false; b.textContent = 'Turn off'; b.setAttribute('aria-pressed', 'true');
+  setTimeout(() => { if (tiltOn && !gotTilt) note.textContent = 'No tilt data here. Open playground.html straight in your phone browser to try it.'; }, 1500);
+});
+
+// ---------- UI ----------
+function thumb(name) {
+  return `<svg viewBox="104 52 192 230" aria-hidden="true">${composeStatic(name)}</svg>`;
+}
+function composeStatic(name) {
+  const s = full(D.states[name]); const al = s.arms || s.armLeft;
+  let o = P.shadow + P.legs + P.body + P.apron + P.neck + P.neckerchief;
+  if (al === 'arm-left-hold') o += D.holdBack + (s.bowl ? P.bowl : '') + (s.bowl && s.steam ? D.steam.join('') : '') + D.holdFront;
+  else if (al) o += P[al];
+  if (s.armRight === 'arm-right-ladle') o += ladleArm(s.ladle); else if (s.armRight) o += P[s.armRight];
+  o += P.head + P.hair + (s.cheeks ? P.cheeks : '') + P[s.eyes] + P[s.brows] + P[s.mouth] + P.hat;
+  if (s.armFront) o += P[s.armFront];
+  s.effects.filter((e) => e !== 'fx-confetti').forEach((e) => { o += P[e]; });
+  return o;
+}
+const chips = $('#chips');
+chips.innerHTML = D.order.map((k) => `<button class="chip" data-s="${k}" aria-pressed="false">${thumb(k)}<span>${D.states[k].title}</span></button>`).join('');
+chips.addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; stopTour(); setState(b.dataset.s); });
+function updateUI(name) {
+  chips.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.s === name)));
+  $('#stateName').textContent = D.states[name].title;
+  $('#stateUse').textContent = D.states[name].use;
+}
+
+let tourTimer = 0;
+function stopTour() { if (!tourTimer) return; clearInterval(tourTimer); tourTimer = 0; const b = $('#tour'); b.textContent = 'Play all moods'; b.setAttribute('aria-pressed', 'false'); }
+function startTour(ms = 2300) {
+  stopTour(); const b = $('#tour'); b.textContent = 'Stop'; b.setAttribute('aria-pressed', 'true');
+  const next = () => setState(D.order[(D.order.indexOf(curName) + 1) % D.order.length]);
+  next(); tourTimer = setInterval(next, ms / spd);
+}
+$('#tour').addEventListener('click', () => (tourTimer ? stopTour() : startTour()));
+$('#tickle').addEventListener('click', () => { stopTour(); tickle(); });
+
+$('#speed').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  spd = +b.dataset.v; M.style.setProperty('--spd', spd);
+  $('#speed').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  if (tourTimer) startTour();
+});
+function setReduced(v) {
+  reduced = v; M.classList.toggle('reduced', v); $('#reduce').checked = v;
+  if (v) { cancelReact(); center(); }
+  setState(curName, { instant: true });
+}
+$('#reduce').addEventListener('change', (e) => setReduced(e.target.checked));
+$('#follow').addEventListener('change', (e) => { follow = e.target.checked; if (!follow) center(); });
+$('#bgs').addEventListener('click', (e) => {
+  const b = e.target.closest('.sw'); if (!b) return;
+  stage.dataset.bg = b.dataset.bg;
+  $('#bgs').querySelectorAll('.sw').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+});
+const sizeIn = $('#size');
+function applySize() { M.style.setProperty('--mh', sizeIn.value + 'px'); requestAnimationFrame(() => { $('#sizeOut').textContent = Math.round(M.getBoundingClientRect().height) + ' px tall'; }); }
+sizeIn.addEventListener('input', applySize);
+addEventListener('resize', applySize);
+
+// ---------- performance meter ----------
+const perf = { on: false, d: [], last: 0, n: 0, raf: 0 };
+const bench = { active: false, d: [] };
+function perfLoop(t) {
+  if (perf.last) { const dt = t - perf.last; perf.d.push(dt); if (perf.d.length > 180) perf.d.shift(); if (bench.active) bench.d.push(dt); }
+  perf.last = t;
+  if (perf.on && ++perf.n % 12 === 0) renderHud();
+  perf.raf = (perf.on || bench.active) ? requestAnimationFrame(perfLoop) : 0;
+  if (!perf.raf) perf.last = 0;
+}
+function startPerf() { if (!perf.raf) perf.raf = requestAnimationFrame(perfLoop); }
+const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)] || 16.7; };
+function renderHud() {
+  if (!perf.d.length) return;
+  const avg = perf.d.reduce((a, b) => a + b, 0) / perf.d.length, worst = Math.max(...perf.d.slice(-60));
+  $('#hud').innerHTML = `<em>${(1000 / avg).toFixed(0)}</em> fps · worst ${worst.toFixed(0)} ms<br>${document.querySelectorAll('#mascot .L').length} layers`;
+}
+$('#hudOn').addEventListener('change', (e) => { perf.on = e.target.checked; $('#hud').hidden = !perf.on; if (perf.on) startPerf(); });
+
+function stats(d) {
+  const med = median(d), hz = 1000 / med;
+  let dropped = 0, long = 0;
+  for (const x of d) { if (x > med * 1.5) dropped += Math.round(x / med) - 1; if (x > 50) long++; }
+  const sorted = [...d].sort((a, b) => a - b);
+  const p99 = sorted[Math.floor(sorted.length * .99)] || 0;
+  const avgFps = 1000 / (d.reduce((a, b) => a + b, 0) / d.length);
+  const smooth = d.length / (d.length + dropped) * 100;
+  return { frames: d.length, refreshHz: +hz.toFixed(0), avgFps: +avgFps.toFixed(1), smoothPct: +smooth.toFixed(1), dropped, p99Ms: +p99.toFixed(1), worstMs: +Math.max(...d).toFixed(1), over50ms: long, layers: document.querySelectorAll('#mascot .L').length };
+}
+function runBench(sec = 10) {
+  if (bench.active) return;
+  const btn = $('#bench'), res = $('#result');
+  bench.active = true; bench.d = []; startPerf();
+  btn.disabled = true; btn.textContent = 'Testing…';
+  res.hidden = false; res.innerHTML = '<b>Running.</b> Keep the screen on.<div class="bar"><i id="benchBar"></i></div>';
+  const t0 = performance.now();
+  startTour(1200);
+  const tk = setInterval(() => tickle(), 2600);
+  const pr = setInterval(() => { const el = $('#benchBar'); if (el) el.style.transform = `scaleX(${Math.min(1, (performance.now() - t0) / (sec * 1000)).toFixed(3)})`; }, 200);
+  setTimeout(() => {
+    clearInterval(tk); clearInterval(pr); stopTour(); bench.active = false;
+    const r = stats(bench.d); window.__bench = r; document.documentElement.dataset.bench = 'done';
+    const cls = r.smoothPct >= 97 ? 'good' : r.smoothPct >= 90 ? 'warn' : 'bad';
+    const word = cls === 'good' ? 'Smooth' : cls === 'warn' ? 'Mostly smooth' : 'Choppy';
+    res.innerHTML = `<span class="pill ${cls}">${word}</span>
+      <dl><dt>Smooth frames</dt><dd>${r.smoothPct}%</dd><dt>Average</dt><dd>${r.avgFps} fps</dd><dt>Screen refresh</dt><dd>${r.refreshHz} Hz</dd>
+      <dt>Dropped frames</dt><dd>${r.dropped} of ${r.frames + r.dropped}</dd><dt>Slowest frame</dt><dd>${r.worstMs} ms</dd><dt>Moving layers</dt><dd>${r.layers}</dd></dl>`;
+    btn.disabled = false; btn.textContent = 'Run 10-second test';
+  }, sec * 1000);
+}
+$('#bench').addEventListener('click', () => runBench(10));
+
+// ---------- in-app examples ----------
+$('#ctxEmpty').innerHTML = composeStatic('thinking');
+$('#ctxOk').innerHTML = composeStatic('order-confirmed');
+$('#ctxOops').innerHTML = composeStatic('oops');
+
+// ---------- boot ----------
+document.addEventListener('visibilitychange', () => { document.getAnimations().forEach((a) => { if (document.hidden) a.pause(); else a.play(); }); });
+if (reduced) { M.classList.add('reduced'); $('#reduce').checked = true; }
+applySize();
+setState(curName, { instant: true });
+blinkLoop(); glanceLoop();
+// warm caches while idle so the first switch to each mood is as cheap as the rest
+const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 300));
+idle(() => {
+  Object.keys(P).forEach((k) => frag(P[k]));
+  [holdMarkup(false), ladleArm(false)].forEach(frag);
+  Object.keys(P).filter((k) => k.startsWith('fx-')).forEach((k) => bbox([P[k]], 6));
+});
+window.__mascot = { setState, tickle, hatPop, runBench, states: D.order };
+if (/[?&]bench=1/.test(location.search)) setTimeout(() => runBench(10), 900);
+})();
+</script>
+
+</body>
+</html>

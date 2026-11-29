@@ -1,0 +1,767 @@
+<title>HomeBite Mascot Playground</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800&display=swap">
+<style>
+/* Layout: stage-first tool. Big mascot stage left, control rail right; stacks to one column on phones. */
+:root{
+  --bg:#FFF8EC; --surface:#FFFFFF; --surface-2:#FBEFDC; --fg:#2A1A2B; --muted:#6A5568; --line:#EADBC6;
+  --accent:#4A2545; --on-accent:#FFFFFF; --tur:#F2A900; --on-tur:#2A1A2B; --focus:#4A2545;
+  --good:#1F7A4D; --warn:#8A5200; --bad:#B3261E;
+  --stage-cream:#FFF8EC; --stage-white:#FFFFFF; --stage-aub:#4A2545; --stage-night:#161016;
+  --font-display:"Baloo 2","Baloo Thambi 2","Arial Rounded MT Bold",system-ui,sans-serif;
+  --font-body:"Nunito","Noto Sans Tamil",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-mono:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;
+  --r-lg:28px; --r-md:18px; --r-sm:12px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#1B121C; --surface:#271B29; --surface-2:#332435; --fg:#F8EEF4; --muted:#C9B6C7; --line:#40303F;
+  --accent:#F2A900; --on-accent:#2A1A2B; --focus:#F2A900; --good:#6BD9A3; --warn:#F5B94A; --bad:#FF8A80; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1B121C; --surface:#271B29; --surface-2:#332435; --fg:#F8EEF4; --muted:#C9B6C7; --line:#40303F;
+  --accent:#F2A900; --on-accent:#2A1A2B; --focus:#F2A900; --good:#6BD9A3; --warn:#F5B94A; --bad:#FF8A80; color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 var(--font-body);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1200px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{padding-block:24px 8px}
+.brand{display:inline-flex;align-items:center;gap:8px;font:800 15px/1 var(--font-display);letter-spacing:.02em;color:var(--accent)}
+.brand i{width:10px;height:10px;border-radius:50%;background:var(--tur);box-shadow:0 0 0 3px color-mix(in srgb,var(--tur) 30%,transparent)}
+h1{font:800 clamp(30px,5vw,44px)/1.05 var(--font-display);margin:6px 0 4px;color:var(--fg);text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:60ch}
+h2{font:800 13px/1 var(--font-body);text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 10px}
+
+.layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);gap:20px;padding-block:16px 24px;align-items:start}
+@media (max-width:860px){.layout{grid-template-columns:1fr}}
+
+/* ---------- stage ---------- */
+.stage-card{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);min-width:0}
+@media (max-width:860px){.stage-card{position:static}}
+.stage{position:relative;height:clamp(420px,66vh,640px);border-radius:var(--r-lg);overflow:hidden;display:flex;flex-direction:column;
+  background:var(--stage);border:1px solid var(--line);transition:background-color .35s ease;--stage:var(--stage-cream);--stage-ink:#2A1A2B;--stage-muted:#6A5568}
+.stage[data-bg="white"]{--stage:var(--stage-white)}
+.stage[data-bg="aub"]{--stage:var(--stage-aub);--stage-ink:#FFF8EC;--stage-muted:#E9D9E6}
+.stage[data-bg="night"]{--stage:var(--stage-night);--stage-ink:#FFF8EC;--stage-muted:#CDBFCB}
+.stage::before{content:"";position:absolute;inset:auto 0 0;height:38%;background:radial-gradient(60% 70% at 50% 100%,color-mix(in srgb,var(--tur) 14%,transparent),transparent 70%);pointer-events:none}
+.mascot-area{flex:1;min-height:0;width:100%;display:grid;place-items:center;padding-top:12px}
+.mascot{position:relative;height:min(var(--mh,440px),100%);aspect-ratio:2/3;max-width:92%;touch-action:none;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.mascot:focus-visible{outline:3px solid var(--focus);outline-offset:6px;border-radius:24px}
+.L,.W{position:absolute}
+.W{inset:0}
+.L svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:block}
+.look{will-change:transform}
+.fade{transition:opacity .25s ease}
+.confetti{position:absolute;inset:0;pointer-events:none}
+.confetti i{position:absolute;top:-4%;border-radius:2px;will-change:transform,opacity}
+
+.stage-foot{position:relative;flex:none;padding:6px 18px 16px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;color:var(--stage-ink)}
+.stage-foot>div:first-child{min-width:0}
+.stage-foot b{font:800 24px/1.1 var(--font-display);display:block}
+.stage-foot span{font-size:13px;color:var(--stage-muted);display:block}
+.hint{font-size:13px;color:var(--stage-muted);text-align:right;max-width:22ch;line-height:1.35;flex:none}
+@media (max-width:520px){.hint{display:none}}
+.tap-tip{display:none;font-size:13px;color:var(--muted);margin:8px 4px 0}
+@media (max-width:520px){.tap-tip{display:block}}
+.hud{position:absolute;top:12px;left:12px;z-index:3;font:700 12px/1.35 var(--font-mono);background:rgba(22,16,22,.82);color:#FFF8EC;padding:8px 10px;border-radius:10px;font-variant-numeric:tabular-nums;pointer-events:none}
+.hud em{font-style:normal;color:#F2A900}
+
+/* ---------- panel ---------- */
+.panel{display:flex;flex-direction:column;gap:14px;min-width:0}
+.group{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:16px}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.chip{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 8px;border-radius:14px;border:2px solid transparent;background:var(--surface-2);
+  color:var(--fg);font:700 13px/1.15 var(--font-body);cursor:pointer;min-height:44px;transition:transform .15s ease}
+.chip svg{width:58px;height:64px}
+.chip:hover{transform:translateY(-2px)}
+.chip:active{transform:scale(.96)}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--tur) 22%,var(--surface))}
+.chip:focus-visible,.btn:focus-visible,.seg button:focus-visible,.sw:focus-visible,input:focus-visible+.track{outline:3px solid var(--focus);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{font:800 15px/1 var(--font-body);border:0;border-radius:999px;padding:0 18px;min-height:46px;background:var(--accent);color:var(--on-accent);cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;transition:transform .12s ease,filter .12s ease}
+.btn:hover{filter:brightness(1.08)}.btn:active{transform:scale(.97)}
+.btn.alt{background:var(--tur);color:var(--on-tur)}
+.btn.ghost{background:transparent;color:var(--fg);box-shadow:inset 0 0 0 2px var(--line)}
+.btn[aria-pressed="true"]{background:var(--tur);color:var(--on-tur)}
+
+.ctl{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px}
+.ctl+.ctl{border-top:1px solid var(--line)}
+.ctl label,.ctl .lbl{font-weight:700}
+.ctl small{display:block;color:var(--muted);font-weight:500;font-size:13px;line-height:1.3}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--fg);font:800 14px/1 var(--font-body);min-height:40px;min-width:48px;padding:0 10px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.toggle{position:relative;display:inline-flex;padding:7px 0}
+.toggle input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.track{width:52px;height:30px;border-radius:999px;background:var(--line);position:relative;transition:background-color .2s ease}
+.track::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
+.toggle input:checked+.track{background:var(--accent)}
+.toggle input:checked+.track::after{transform:translateX(22px)}
+.swatches{display:flex;gap:8px}
+.sw{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);cursor:pointer;background:var(--c)}
+.sw[aria-pressed="true"]{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--accent)}
+input[type=range]{width:min(200px,100%);accent-color:var(--accent);height:44px;margin:0}
+.note{font-size:13px;color:var(--muted);margin:6px 0 0}
+.result{margin-top:12px;border-radius:var(--r-sm);background:var(--surface-2);padding:12px 14px;font-size:14px}
+.result dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0 0;font-variant-numeric:tabular-nums}
+.result dt{color:var(--muted)}.result dd{margin:0;font-weight:800;text-align:right}
+.pill{display:inline-flex;align-items:center;gap:6px;font:800 13px/1 var(--font-body);padding:6px 10px;border-radius:999px;background:color-mix(in srgb,currentColor 14%,transparent)}
+.pill.good{color:var(--good)}.pill.warn{color:var(--warn)}.pill.bad{color:var(--bad)}
+.bar{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:100%;background:var(--tur);transform-origin:0 50%;transform:scaleX(0);transition:transform .2s linear}
+
+/* ---------- in-app context ---------- */
+.context{padding-block:8px 48px}
+.ctx-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:860px){.ctx-grid{grid-template-columns:1fr}}
+.phone{background:var(--stage-cream);color:#2A1A2B;border-radius:22px;padding:18px;border:1px solid var(--line);min-width:0;display:flex;flex-direction:column;gap:10px}
+.phone .cap{font:800 11px/1 var(--font-body);letter-spacing:.09em;text-transform:uppercase;color:#6A5568}
+.phone h3{font:800 20px/1.15 var(--font-display);margin:0;color:#4A2545}
+.phone p{margin:0;font-size:14px;color:#2A1A2B}
+.phone .empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:8px 0}
+.phone .banner{display:flex;align-items:center;gap:10px;background:#FFFFFF;border-radius:16px;padding:8px 12px 8px 4px;border:1px solid #EADBC6}
+.phone .banner svg{flex:none}
+.phone .cta{align-self:flex-start;background:#4A2545;color:#FFFFFF;border-radius:999px;padding:10px 16px;font:800 14px/1 var(--font-body)}
+.mark{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border:2px solid #7A3E12;border-radius:3px;vertical-align:-3px;margin-right:6px}
+.mark::after{content:"";width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:7px solid #7A3E12}
+
+/* ---------- mascot motion (pivots set per layer; durations scale with --spd) ---------- */
+#mascot{--spd:1}
+.m-root-bounce{animation:rootBounce calc(2.4s / var(--spd)) ease-in-out infinite}
+.m-root-bounce-fast{animation:rootBounceFast calc(.9s / var(--spd)) ease-in-out infinite}
+.m-root-breath{animation:rootBreath calc(3.6s / var(--spd)) ease-in-out infinite}
+.m-root-jump{animation:rootJump calc(1s / var(--spd)) infinite}
+.m-shadow-bounce{animation:shBounce calc(2.4s / var(--spd)) ease-in-out infinite}
+.m-shadow-bounce-fast{animation:shBounceFast calc(.9s / var(--spd)) ease-in-out infinite}
+.m-shadow-breath{animation:none}
+.m-shadow-jump{animation:shJump calc(1s / var(--spd)) infinite}
+.m-head-tilt{animation:headTilt calc(4.8s / var(--spd)) ease-in-out infinite}
+.m-head-bob{animation:headBob calc(.9s / var(--spd)) ease-in-out infinite}
+.m-head-think{animation:headThink calc(5s / var(--spd)) ease-in-out infinite}
+.m-head-droop{animation:headDroop calc(4s / var(--spd)) ease-in-out infinite}
+.m-head-nod{animation:headNod calc(2.8s / var(--spd)) ease-in-out infinite}
+.m-hat{animation:hatWobble calc(4.8s / var(--spd)) ease-in-out calc(.14s / var(--spd)) infinite}
+.m-armR-stir{animation:armStir calc(2.4s / var(--spd)) ease-in-out infinite}
+.m-armR-stir-fast{animation:armStir calc(1.1s / var(--spd)) ease-in-out infinite}
+.m-armR-wave{animation:armWave calc(1.8s / var(--spd)) ease-in-out infinite}
+.m-armR-pump{animation:armPumpR calc(.9s / var(--spd)) ease-in-out infinite}
+.m-armR-bob{animation:armBob calc(2.4s / var(--spd)) ease-in-out infinite}
+.m-armL-pump{animation:armPumpL calc(.9s / var(--spd)) ease-in-out infinite}
+.m-armL-hold{animation:armHold calc(2.4s / var(--spd)) ease-in-out infinite}
+.m-steam{animation:steam calc(2.4s / var(--spd)) ease-out infinite;opacity:0}
+.fx-sparkles{animation:twinkle calc(1.6s / var(--spd)) ease-in-out infinite}
+.fx-hearts{animation:floaty calc(2.4s / var(--spd)) ease-in-out infinite}
+.fx-question{animation:qbob calc(2s / var(--spd)) ease-in-out infinite}
+.fx-exclaim{animation:pulse calc(1.2s / var(--spd)) ease-in-out infinite}
+.fx-sweat{animation:sweat calc(1.8s / var(--spd)) ease-in infinite}
+.fx-ticks{animation:pulse calc(1.2s / var(--spd)) ease-in-out infinite}
+.fx-wave-lines{animation:blinkLines calc(.9s / var(--spd)) ease-in-out infinite}
+
+@keyframes rootBounce{0%,100%{transform:translateY(0) scale(1,1)}40%{transform:translateY(-1.1%) scale(.992,1.01)}85%{transform:translateY(0) scale(1.01,.99)}}
+@keyframes rootBounceFast{0%,100%{transform:translateY(0) scale(1.02,.98)}45%{transform:translateY(-2.4%) scale(.98,1.02)}}
+@keyframes rootBreath{0%,100%{transform:scale(1,1)}50%{transform:scale(1.006,1.012)}}
+@keyframes rootJump{0%{transform:translateY(0) scale(1.05,.94);animation-timing-function:cubic-bezier(.2,.7,.4,1)}
+  38%{transform:translateY(-7%) scale(.97,1.04);animation-timing-function:cubic-bezier(.6,0,.85,.5)}
+  72%{transform:translateY(0) scale(1.05,.94);animation-timing-function:ease-out}
+  86%{transform:translateY(0) scale(.99,1.01)}100%{transform:translateY(0) scale(1.05,.94)}}
+@keyframes shBounce{0%,100%{transform:scale(1);opacity:1}40%{transform:scale(.95);opacity:.85}}
+@keyframes shBounceFast{0%,100%{transform:scale(1)}45%{transform:scale(.9);opacity:.8}}
+@keyframes shJump{0%,72%,100%{transform:scale(1.04);opacity:1}38%{transform:scale(.62);opacity:.45}}
+@keyframes headTilt{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2.5deg)}}
+@keyframes headBob{0%,100%{transform:rotate(-3deg) translateY(0)}50%{transform:rotate(3deg) translateY(-1.5%)}}
+@keyframes headThink{0%,100%{transform:rotate(7deg)}50%{transform:rotate(5deg) translateY(1%)}}
+@keyframes headDroop{0%,100%{transform:rotate(-4deg) translateY(2.5%)}50%{transform:rotate(-2.5deg) translateY(3.2%)}}
+@keyframes headNod{0%,20%,80%,100%{transform:rotate(0) translateY(0)}45%,55%{transform:rotate(0) translateY(4%)}}
+@keyframes hatWobble{0%,100%{transform:rotate(1.5deg)}50%{transform:rotate(-2.5deg)}}
+@keyframes armStir{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(7deg)}}
+@keyframes armWave{0%,60%,100%{transform:rotate(0)}12%{transform:rotate(-16deg)}26%{transform:rotate(8deg)}40%{transform:rotate(-14deg)}52%{transform:rotate(4deg)}}
+@keyframes armPumpR{0%,100%{transform:rotate(4deg)}45%{transform:rotate(-12deg)}}
+@keyframes armPumpL{0%,100%{transform:rotate(-4deg)}45%{transform:rotate(12deg)}}
+@keyframes armBob{0%,100%{transform:rotate(0)}50%{transform:rotate(-7deg)}}
+@keyframes armHold{0%,100%{transform:rotate(0)}50%{transform:rotate(2.5deg)}}
+@keyframes steam{0%{opacity:0;transform:translateY(12%) scaleX(.85)}30%{opacity:.95}100%{opacity:0;transform:translateY(-34%) scaleX(1.2)}}
+@keyframes twinkle{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(.82) rotate(12deg)}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-7%)}}
+@keyframes qbob{0%,100%{transform:rotate(-6deg) translateY(0)}50%{transform:rotate(6deg) translateY(-4%)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes sweat{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(22%);opacity:0}}
+@keyframes blinkLines{0%,100%{opacity:1}50%{opacity:.35}}
+
+.reduced .W{animation:none!important}
+@media (prefers-reduced-motion:reduce){.chip,.btn,.track::after{transition:none}}
+</style>
+
+<header class="top"><div class="wrap">
+  <div class="brand"><i></i>HomeBite</div>
+  <h1>Mascot playground</h1>
+  <p>Tap him, change his mood, and run the speed test on your own phone. Every part moves on its own, the same way it will in the app.</p>
+</div></header>
+
+<main class="wrap layout">
+  <section class="stage-card" aria-label="Mascot stage">
+    <div id="stage" class="stage" data-bg="cream">
+      <div id="hud" class="hud" hidden></div>
+      <div class="mascot-area"><div id="mascot" class="mascot" role="img" tabindex="0" aria-label="HomeBite chef mascot. Press Enter for a reaction."></div></div>
+      <div class="stage-foot">
+        <div><b id="stateName">Cooking</b><span id="stateUse"></span></div>
+        <div class="hint">Tap him. Tap his hat. Drag and his eyes follow.</div>
+      </div>
+    </div>
+    <p class="tap-tip">Tap him, tap his hat, or drag your finger and his eyes follow.</p>
+  </section>
+
+  <aside class="panel">
+    <section class="group" aria-labelledby="h-mood">
+      <h2 id="h-mood">Mood</h2>
+      <div id="chips" class="chips"></div>
+      <div class="row">
+        <button id="tour" class="btn" aria-pressed="false">Play all moods</button>
+        <button id="tickle" class="btn ghost">Tap reaction</button>
+      </div>
+    </section>
+
+    <section class="group" aria-labelledby="h-motion">
+      <h2 id="h-motion">Motion</h2>
+      <div class="ctl"><span class="lbl">Speed</span>
+        <div class="seg" id="speed" role="group" aria-label="Animation speed">
+          <button data-v="0.5" aria-pressed="false">½×</button><button data-v="1" aria-pressed="true">1×</button><button data-v="1.5" aria-pressed="false">1½×</button>
+        </div></div>
+      <div class="ctl"><label for="reduce">Reduce motion<small>No bouncing. Face changes only.</small></label>
+        <span class="toggle"><input type="checkbox" id="reduce"><span class="track"></span></span></div>
+      <div class="ctl"><label for="follow">Eyes follow finger</label>
+        <span class="toggle"><input type="checkbox" id="follow" checked><span class="track"></span></span></div>
+      <div class="ctl"><span class="lbl">Phone tilt<small id="tiltNote">He leans when you tilt the phone.</small></span>
+        <button id="tilt" class="btn ghost" aria-pressed="false">Turn on</button></div>
+    </section>
+
+    <section class="group" aria-labelledby="h-stage">
+      <h2 id="h-stage">Background &amp; size</h2>
+      <div class="ctl"><span class="lbl">Background</span>
+        <div class="swatches" id="bgs" role="group" aria-label="Stage background">
+          <button class="sw" data-bg="cream" style="--c:var(--stage-cream)" aria-label="Rice cream" aria-pressed="true"></button>
+          <button class="sw" data-bg="white" style="--c:var(--stage-white)" aria-label="White" aria-pressed="false"></button>
+          <button class="sw" data-bg="aub" style="--c:var(--stage-aub)" aria-label="Aubergine" aria-pressed="false"></button>
+          <button class="sw" data-bg="night" style="--c:var(--stage-night)" aria-label="Night" aria-pressed="false"></button>
+        </div></div>
+      <div class="ctl"><label for="size">Size<small id="sizeOut">440 px tall</small></label>
+        <input type="range" id="size" min="72" max="520" step="4" value="440"></div>
+    </section>
+
+    <section class="group" aria-labelledby="h-perf">
+      <h2 id="h-perf">Performance</h2>
+      <div class="ctl"><label for="hudOn">Live frame meter</label>
+        <span class="toggle"><input type="checkbox" id="hudOn"><span class="track"></span></span></div>
+      <div class="row" style="margin-top:6px"><button id="bench" class="btn alt">Run 10-second test</button></div>
+      <p class="note">Plays every mood and reaction while counting frames. Run it on your phone with the screen at normal brightness.</p>
+      <div id="result" class="result" hidden></div>
+    </section>
+  </aside>
+</main>
+
+<section class="wrap context" aria-labelledby="h-ctx">
+  <h2 id="h-ctx">In the app</h2>
+  <div class="ctx-grid">
+    <div class="phone"><span class="cap">Empty state · 120 px</span>
+      <div class="empty"><svg id="ctxEmpty" viewBox="0 0 400 600" width="80" height="120" aria-hidden="true"></svg>
+        <h3>No order for tomorrow yet</h3><p>Tomorrow's menu comes out at 7 PM. Choose before 9 PM.</p></div></div>
+    <div class="phone"><span class="cap">Order confirmed · 160 px</span>
+      <div class="empty"><svg id="ctxOk" viewBox="0 0 400 600" width="107" height="160" aria-hidden="true"></svg>
+        <h3>Order confirmed!</h3><p><span class="mark" aria-label="Non-veg"></span>Monday · Chicken Curry Combo · 12:30–1:00 PM</p></div></div>
+    <div class="phone"><span class="cap">Banner · 64 px</span>
+      <div class="banner"><svg id="ctxOops" viewBox="110 60 180 270" width="43" height="64" aria-hidden="true"></svg>
+        <p><b>Payment pending.</b> Pay ₹479 by Sunday 9 PM to get Monday's lunch.</p></div>
+      <span class="cta">Pay now</span></div>
+  </div>
+</section>
+
+<script>
+(() => {
+'use strict';
+const D = /*__MASCOT_DATA__*/null;
+const NS = 'http://www.w3.org/2000/svg';
+const $ = (s) => document.querySelector(s);
+const FULL = { x: 0, y: 0, w: 400, h: 600 };
+const P = D.parts, PV = D.pivots;
+const M = $('#mascot'), stage = $('#stage');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pct = (v) => (v * 100).toFixed(3) + '%';
+let spd = 1;
+let reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let follow = true;
+
+// ---------- measuring (exact part bounds → small GPU layers) ----------
+const meas = document.createElementNS(NS, 'svg');
+meas.setAttribute('viewBox', '0 0 400 600'); meas.setAttribute('width', '400'); meas.setAttribute('height', '600');
+meas.style.cssText = 'position:absolute;left:-10000px;top:0;visibility:hidden;pointer-events:none';
+document.body.appendChild(meas);
+const boxCache = new Map();
+function bbox(list, pad = 10) {
+  const key = pad + '|' + list.join('|');
+  if (boxCache.has(key)) return boxCache.get(key);
+  const r = measure(list, pad); boxCache.set(key, r); return r;
+}
+// parsed-once SVG fragments; a slot is only touched when its markup really changes
+const fragCache = new Map();
+function put(svg, markup) {
+  if (svg._m === markup) return;
+  svg._m = markup;
+  if (!markup) { svg.replaceChildren(); return; }
+  svg.replaceChildren(frag(markup).cloneNode(true));
+}
+function frag(markup) {
+  let f = fragCache.get(markup);
+  if (!f) {
+    const tmp = document.createElementNS(NS, 'svg'); tmp.innerHTML = markup;
+    f = document.createDocumentFragment(); while (tmp.firstChild) f.appendChild(tmp.firstChild);
+    fragCache.set(markup, f);
+  }
+  return f;
+}
+function measure(list, pad) {
+  let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+  for (const m of list) {
+    if (!m) continue;
+    meas.innerHTML = '<g>' + m + '</g>';
+    const r = meas.firstChild.getBBox();
+    if (!r.width && !r.height) continue;
+    a = Math.min(a, r.x); b = Math.min(b, r.y); c = Math.max(c, r.x + r.width); d = Math.max(d, r.y + r.height);
+  }
+  return { x: a - pad, y: b - pad, w: c - a + 2 * pad, h: d - b + 2 * pad };
+}
+
+// A layer = positioned box + stacked transform wrappers (each wrapper = one animation channel) + svg.
+function layer(box, pivot, parent, wraps = [], host) {
+  const o = document.createElement('div'); o.className = 'L';
+  const pb = parent ? parent.box : FULL;
+  o.style.left = pct((box.x - pb.x) / pb.w); o.style.top = pct((box.y - pb.y) / pb.h);
+  o.style.width = pct(box.w / pb.w); o.style.height = pct(box.h / pb.h);
+  const origin = pivot ? `${pct((pivot[0] - box.x) / box.w)} ${pct((pivot[1] - box.y) / box.h)}` : '50% 50%';
+  let inner = o; const w = {};
+  for (const k of wraps) {
+    const d = document.createElement('div'); d.className = 'W'; d.style.transformOrigin = origin;
+    if (k === 'look' || k === 'tilt') d.classList.add('look');
+    inner.appendChild(d); inner = d; w[k] = d;
+  }
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `${box.x} ${box.y} ${box.w} ${box.h}`);
+  svg.setAttribute('aria-hidden', 'true');
+  inner.appendChild(svg);
+  (host || (parent ? parent.inner : M)).appendChild(o);
+  return { o, w, svg, inner, box };
+}
+
+const holdMarkup = (bowl) => D.holdBack + (bowl ? P.bowl : '') + D.holdFront;
+const ladleArm = (ladle) => (ladle ? P.ladle : '') + P['arm-right-ladle'];
+const keys = (pre) => Object.keys(P).filter((k) => k.startsWith(pre));
+const EYES = keys('eyes-'), BROWS = keys('brows-'), MOUTHS = keys('mouth-');
+
+// ---------- build the rig ----------
+const shadowL = layer(bbox([P.shadow], 4), [200, 566], null, ['loop']);
+shadowL.svg.innerHTML = P.shadow;
+const root = layer(FULL, PV.root, null, ['tilt', 'loop', 'react']);
+root.svg.innerHTML = P.legs + P.body + P.apron + P.neck + P.neckerchief;
+
+const AL = ['arm-left-down', 'arm-left-fist', 'arm-left-wave', 'arms-namaste'].map((k) => P[k]).concat(holdMarkup(true));
+const armL = layer(bbox(AL.concat(D.steam)), PV['arm-left'], root, ['loop', 'react']);
+const steamL = D.steam.map((m, i) => {
+  const l = layer(bbox([m], 8), null, armL, ['loop']);
+  l.svg.innerHTML = m; l.w.loop.className = 'W m-steam';
+  l.w.loop.style.animationDelay = `calc(${(i * 0.8).toFixed(2)}s / var(--spd))`;
+  return l;
+});
+const AR = ['arm-right-down', 'arm-right-wave', 'arm-right-thumb', 'arm-right-fist'].map((k) => P[k]).concat(ladleArm(true));
+const armR = layer(bbox(AR), PV['arm-right'], root, ['loop', 'react']);
+
+const head = layer(bbox([P.head, P.hair, P.hat, P.cheeks, ...EYES.map((k) => P[k]), ...BROWS.map((k) => P[k]), ...MOUTHS.map((k) => P[k])]),
+  PV.head, root, ['loop', 'react', 'look']);
+head.svg.innerHTML = P.head + P.hair;
+const cheeks = layer(bbox([P.cheeks], 4), null, head, []); cheeks.svg.innerHTML = P.cheeks; cheeks.o.classList.add('fade');
+const eyes = layer(bbox(EYES.map((k) => P[k])), PV.eyes, head, ['look', 'blink']);
+const brows = layer(bbox(BROWS.map((k) => P[k])), PV.brows, head, ['react']);
+const mouth = layer(bbox(MOUTHS.map((k) => P[k])), PV.mouth, head, ['react']);
+const hat = layer(bbox([P.hat], 8), PV.hat, head, ['loop', 'react']);
+hat.svg.innerHTML = P.hat; hat.w.loop.className = 'W m-hat';
+const armF = layer(bbox([P['arm-left-chin']]), PV['arm-front'], root, ['loop']);
+
+// ---------- state application ----------
+const full = (s) => Object.assign({}, D.defaults, s);
+let curName = D.order.includes('cooking') ? 'cooking' : D.order[0];
+let faceEyes = 'eyes-open';
+
+function setFace(e, b, m) {
+  put(eyes.svg, P[e]); put(brows.svg, P[b]); put(mouth.svg, P[m]); faceEyes = e;
+}
+function applyParts(s) {
+  const al = s.arms || s.armLeft;
+  put(armL.svg, al === 'arm-left-hold' ? holdMarkup(s.bowl) : (al ? P[al] : ''));
+  const showSteam = al === 'arm-left-hold' && s.bowl && s.steam;
+  steamL.forEach((l) => { if (l.o.hidden === showSteam) l.o.hidden = !showSteam; });
+  put(armR.svg, s.armRight === 'arm-right-ladle' ? ladleArm(s.ladle) : (s.armRight ? P[s.armRight] : ''));
+  put(armF.svg, s.armFront ? P[s.armFront] : '');
+  setFace(s.eyes, s.brows, s.mouth);
+  const op = s.cheeks ? '1' : '0';
+  if (cheeks.o.style.opacity !== op) cheeks.o.style.opacity = op;
+}
+function applyLoops(mo) {
+  const set = (el, cls) => { const c = 'W' + (cls ? ' ' + cls : '') + (el.classList.contains('look') ? ' look' : ''); if (el.className !== c) el.className = c; };
+  set(root.w.loop, 'm-root-' + mo.root);
+  set(shadowL.w.loop, 'm-shadow-' + mo.root);
+  set(head.w.loop, 'm-head-' + mo.head);
+  set(armR.w.loop, mo.armRight ? 'm-armR-' + mo.armRight : '');
+  set(armL.w.loop, mo.armLeft ? 'm-armL-' + mo.armLeft : '');
+}
+
+// ---------- effects ----------
+let fx = [], confettiEl = null;
+function clearFx() { fx.forEach((l) => l.o.remove()); fx = []; if (confettiEl) { confettiEl.remove(); confettiEl = null; } }
+function popIn(el, delay) {
+  return el.animate([
+    { opacity: 0, transform: 'scale(.3) rotate(-14deg)' },
+    { opacity: 1, transform: 'scale(1.18) rotate(4deg)', offset: .6 },
+    { opacity: 1, transform: 'scale(.95) rotate(-1deg)', offset: .82 },
+    { opacity: 1, transform: 'none' }],
+    { duration: 480 / spd, delay: delay / spd, easing: 'cubic-bezier(.25,.8,.35,1)', fill: 'backwards' });
+}
+function addFx(id, i, animate) {
+  if (id === 'fx-confetti') { confetti(); return null; }
+  const l = layer(bbox([P[id]], 6), null, root, ['pop', 'loop']);
+  put(l.svg, P[id]); l.w.loop.className = 'W fx-' + id.slice(3);
+  if (animate && !reduced) popIn(l.w.pop, 180 + i * 110);
+  fx.push(l); return l;
+}
+function setEffects(list, animate) { clearFx(); list.forEach((id, i) => addFx(id, i, animate)); }
+function confetti() {
+  confettiEl = document.createElement('div'); confettiEl.className = 'confetti'; M.appendChild(confettiEl);
+  const cols = ['#F2A900', '#4A2545', '#E8742A', '#E9876F', '#F2A900'];
+  for (let i = 0; i < 20; i++) {
+    const p = document.createElement('i');
+    p.style.left = (4 + Math.random() * 92).toFixed(1) + '%';
+    p.style.width = (1.8 + Math.random() * 1.4).toFixed(2) + '%';
+    p.style.height = (2.4 + Math.random() * 1.6).toFixed(2) + '%';
+    p.style.background = cols[i % cols.length];
+    if (i % 3 === 0) p.style.borderRadius = '50%';
+    confettiEl.appendChild(p);
+    if (reduced) { p.style.top = (Math.random() * 70).toFixed(1) + '%'; continue; }
+    const dx = ((Math.random() - .5) * 700).toFixed(0), dy = (4200 + Math.random() * 1400).toFixed(0), rot = (300 + Math.random() * 500).toFixed(0);
+    p.animate([
+      { transform: 'translate(0,0) rotate(0deg)', opacity: 0 },
+      { opacity: 1, offset: .08 },
+      { opacity: 1, offset: .75 },
+      { transform: `translate(${dx}%, ${dy}%) rotate(${rot}deg)`, opacity: 0 }],
+      { duration: (1900 + Math.random() * 1300) / spd, delay: Math.random() * 1600 / spd, iterations: Infinity, easing: 'cubic-bezier(.25,.6,.45,1)' });
+  }
+}
+
+// ---------- choreography ----------
+const SQUASH = 'scale(1.07,.9)';
+const ENTER = {
+  pop: { dur: 600, k: [
+    { transform: SQUASH, easing: 'cubic-bezier(.2,.8,.4,1)' },
+    { transform: 'translateY(-3.2%) scale(.95,1.07)', offset: .35, easing: 'cubic-bezier(.5,0,.8,.5)' },
+    { transform: 'translateY(0) scale(1.04,.96)', offset: .66, easing: 'ease-out' },
+    { transform: 'translateY(0) scale(.99,1.01)', offset: .84 },
+    { transform: 'none' }] },
+  jump: { dur: 780, k: [
+    { transform: SQUASH, easing: 'cubic-bezier(.2,.8,.4,1)' },
+    { transform: 'translateY(-7%) scale(.94,1.08)', offset: .38, easing: 'cubic-bezier(.55,0,.85,.45)' },
+    { transform: 'translateY(0) scale(1.06,.93)', offset: .7, easing: 'ease-out' },
+    { transform: 'translateY(0) scale(.99,1.01)', offset: .86 },
+    { transform: 'none' }] },
+  startle: { dur: 680, k: [
+    { transform: SQUASH, easing: 'cubic-bezier(.1,.9,.3,1)' },
+    { transform: 'translateY(-4.6%) scale(.92,1.1)', offset: .26, easing: 'cubic-bezier(.5,0,.8,.5)' },
+    { transform: 'translateY(0) scale(1.05,.95)', offset: .58 },
+    { transform: 'translateY(-.8%) scale(1,1)', offset: .78 },
+    { transform: 'none' }] },
+  shake: { dur: 680, k: [
+    { transform: SQUASH },
+    { transform: 'translateX(0) rotate(0)', offset: .16 },
+    { transform: 'translateX(-2.2%) rotate(-2.5deg)', offset: .3 },
+    { transform: 'translateX(2.2%) rotate(2.5deg)', offset: .45 },
+    { transform: 'translateX(-1.4%) rotate(-1.5deg)', offset: .6 },
+    { transform: 'translateX(.8%) rotate(.6deg)', offset: .75 },
+    { transform: 'none' }] },
+  droop: { dur: 820, k: [
+    { transform: SQUASH, easing: 'ease-out' },
+    { transform: 'translateY(.6%) scale(1.02,.97)', offset: .45, easing: 'ease-in-out' },
+    { transform: 'none' }] },
+};
+const HOP = [
+  { transform: 'none', easing: 'cubic-bezier(.3,0,.6,1)' },
+  { transform: 'scale(1.06,.92)', offset: .14, easing: 'cubic-bezier(.2,.8,.4,1)' },
+  { transform: 'translateY(-6%) scale(.95,1.06)', offset: .45, easing: 'cubic-bezier(.55,0,.85,.45)' },
+  { transform: 'scale(1.05,.95)', offset: .74, easing: 'ease-out' },
+  { transform: 'none' }];
+const HAT_FOLLOW = [
+  { transform: 'none' }, { transform: 'translateY(-7%) rotate(-7deg)', offset: .3 },
+  { transform: 'translateY(0) rotate(4deg)', offset: .58 }, { transform: 'rotate(-2deg)', offset: .8 }, { transform: 'none' }];
+const HEAD_FOLLOW = [{ transform: 'none' }, { transform: 'rotate(-3deg)', offset: .4 }, { transform: 'rotate(1.5deg)', offset: .75 }, { transform: 'none' }];
+const MOUTH_TALK = [{ transform: 'none' }, { transform: 'scale(1.12,1.3)', offset: .4 }, { transform: 'scale(.96,.9)', offset: .7 }, { transform: 'none' }];
+
+const reactEls = () => [root.w.react, hat.w.react, head.w.react, mouth.w.react, brows.w.react, armL.w.react, armR.w.react];
+const cancelReact = () => reactEls().forEach((e) => e.getAnimations().forEach((a) => a.cancel()));
+
+let token = 0;
+async function setState(name, opts = {}) {
+  const s = full(D.states[name]); const mo = s.motion; curName = name; const t = ++token; tickleT++;
+  updateUI(name);
+  if (opts.instant || reduced) {
+    applyParts(s); applyLoops(mo); setEffects(s.effects, false);
+    if (reduced && !opts.instant) M.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 200 });
+    return;
+  }
+  cancelReact();
+  const sq = root.w.react.animate([{ transform: 'none' }, { transform: SQUASH }], { duration: 110 / spd, easing: 'cubic-bezier(.45,0,.75,.6)', fill: 'forwards' });
+  try { await sq.finished; } catch (e) { return; }
+  if (t !== token) return;
+  applyParts(s); applyLoops(mo); setEffects(s.effects, true);
+  const E = ENTER[mo.enter] || ENTER.pop;
+  root.w.react.animate(E.k, { duration: E.dur / spd });
+  sq.cancel();
+  hat.w.react.animate(HAT_FOLLOW, { duration: 760 / spd, delay: 70 / spd });
+  head.w.react.animate(HEAD_FOLLOW, { duration: 620 / spd, delay: 40 / spd });
+  mouth.w.react.animate(MOUTH_TALK, { duration: 340 / spd, delay: 60 / spd });
+  if (mo.enter === 'startle') brows.w.react.animate([{ transform: 'none' }, { transform: 'translateY(-40%)', offset: .3 }, { transform: 'none' }], { duration: 640 / spd });
+}
+
+// ---------- reactions ----------
+let tickleT = 0;
+function restoreFace(t, ms) {
+  setTimeout(() => {
+    if (t !== tickleT) return;
+    const s = full(D.states[curName]); setFace(s.eyes, s.brows, s.mouth);
+    if (!reduced) mouth.w.react.animate(MOUTH_TALK, { duration: 300 / spd });
+  }, ms / spd);
+}
+function tickle() {
+  const t = ++tickleT;
+  setFace('eyes-happy', 'brows-raised', 'mouth-grin');
+  if (!reduced) {
+    cancelReact();
+    root.w.react.animate(HOP, { duration: 700 / spd });
+    hat.w.react.animate(HAT_FOLLOW, { duration: 820 / spd, delay: 90 / spd });
+    mouth.w.react.animate(MOUTH_TALK, { duration: 340 / spd });
+    if (!fx.some((l) => l.w.loop.classList.contains('fx-sparkles'))) {
+      const l = addFx('fx-sparkles', 0, true);
+      setTimeout(() => { if (!l) return; l.w.pop.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.6)' }], { duration: 260 / spd, fill: 'forwards' })
+        .finished.then(() => { l.o.remove(); fx = fx.filter((x) => x !== l); }).catch(() => {}); }, 1100 / spd);
+    }
+  }
+  restoreFace(t, 1150);
+}
+function hatPop() {
+  const t = ++tickleT;
+  setFace('eyes-up', 'brows-raised', 'mouth-o');
+  if (!reduced) {
+    hat.w.react.getAnimations().forEach((a) => a.cancel());
+    hat.w.react.animate([
+      { transform: 'none', easing: 'cubic-bezier(.2,.8,.4,1)' },
+      { transform: 'translateY(-48%) rotate(-16deg)', offset: .36, easing: 'cubic-bezier(.6,0,.9,.6)' },
+      { transform: 'translateY(0) rotate(7deg)', offset: .68, easing: 'ease-out' },
+      { transform: 'translateY(-5%) rotate(-3deg)', offset: .84 },
+      { transform: 'none' }], { duration: 980 / spd });
+    root.w.react.animate([{ transform: 'none' }, { transform: 'scale(1.03,.97)', offset: .62 }, { transform: 'scale(.99,1.01)', offset: .8 }, { transform: 'none' }], { duration: 980 / spd });
+  }
+  restoreFace(t, 1000);
+}
+M.addEventListener('click', (e) => {
+  const r = M.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width * 400, y = (e.clientY - r.top) / r.height * 600;
+  stopTour();
+  if (e.detail && y < 192 && x > 110 && x < 290) hatPop(); else tickle();
+});
+M.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tickle(); } });
+
+// ---------- blink + idle glances ----------
+const OPEN = new Set(['eyes-open', 'eyes-star', 'eyes-wide', 'eyes-sad', 'eyes-up']);
+const BLINK = [{ transform: 'scaleY(1)' }, { transform: 'scaleY(.08)', offset: .45 }, { transform: 'scaleY(1)' }];
+function blinkLoop() {
+  setTimeout(() => {
+    if (!reduced && OPEN.has(faceEyes) && !document.hidden) {
+      const a = eyes.w.blink.animate(BLINK, { duration: 150, easing: 'ease-in-out' });
+      if (Math.random() < .2) a.finished.then(() => eyes.w.blink.animate(BLINK, { duration: 150, delay: 90 })).catch(() => {});
+    }
+    blinkLoop();
+  }, 2200 + Math.random() * 3200);
+}
+let lastMove = 0;
+function glanceLoop() {
+  setTimeout(() => {
+    if (!reduced && !document.hidden && performance.now() - lastMove > 2500 && OPEN.has(faceEyes)) {
+      const dir = Math.random() < .5 ? -1 : 1, up = Math.random() < .3 ? -4 : 0;
+      eyes.w.look.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${dir * 6}%,${up}%)`, offset: .14 }, { transform: `translate(${dir * 6}%,${up}%)`, offset: .78 }, { transform: 'translate(0,0)' }], { duration: 1400, easing: 'ease-in-out' });
+      head.w.look.animate([{ transform: 'none' }, { transform: `rotate(${dir * 2.2}deg)`, offset: .2 }, { transform: `rotate(${dir * 2.2}deg)`, offset: .75 }, { transform: 'none' }], { duration: 1400, easing: 'ease-in-out' });
+    }
+    glanceLoop();
+  }, 4200 + Math.random() * 3800);
+}
+
+// ---------- eyes follow pointer (only runs while settling) ----------
+const tgt = { x: 0, y: 0 }, cv = { x: 0, y: 0 }; let raf = 0;
+function kick() { if (!raf) raf = requestAnimationFrame(step); }
+function step() {
+  cv.x += (tgt.x - cv.x) * .14; cv.y += (tgt.y - cv.y) * .14;
+  eyes.w.look.style.transform = `translate(${(cv.x * 7).toFixed(2)}%,${(cv.y * 7).toFixed(2)}%)`;
+  head.w.look.style.transform = `rotate(${(cv.x * 4).toFixed(2)}deg) translate(${(cv.x * 1.2).toFixed(2)}%,${(cv.y * 1).toFixed(2)}%)`;
+  raf = Math.abs(tgt.x - cv.x) + Math.abs(tgt.y - cv.y) > .002 ? requestAnimationFrame(step) : 0;
+}
+stage.addEventListener('pointermove', (e) => {
+  if (!follow || reduced) return;
+  const r = M.getBoundingClientRect();
+  tgt.x = clamp((e.clientX - (r.left + r.width / 2)) / (r.width * .9), -1, 1);
+  tgt.y = clamp((e.clientY - (r.top + r.height * .4)) / (r.height * .6), -1, 1);
+  lastMove = performance.now(); kick();
+});
+const center = () => { tgt.x = 0; tgt.y = 0; kick(); };
+stage.addEventListener('pointerleave', center);
+stage.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') setTimeout(center, 600); });
+
+// ---------- tilt ----------
+let tiltOn = false, gotTilt = false;
+function onTilt(e) {
+  if (e.gamma == null) return; gotTilt = true;
+  const g = clamp(e.gamma, -30, 30);
+  root.w.tilt.style.transform = `rotate(${(g * .22).toFixed(2)}deg) translateX(${(g * .08).toFixed(2)}%)`;
+  if (follow && !reduced) { tgt.x = clamp(g / 30, -1, 1); kick(); }
+}
+$('#tilt').addEventListener('click', async () => {
+  const b = $('#tilt'), note = $('#tiltNote');
+  if (tiltOn) { window.removeEventListener('deviceorientation', onTilt); tiltOn = false; b.textContent = 'Turn on'; b.setAttribute('aria-pressed', 'false'); root.w.tilt.style.transform = ''; center(); return; }
+  try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) { const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') throw 0; } } catch (e) { note.textContent = 'Tilt permission was not given.'; return; }
+  window.addEventListener('deviceorientation', onTilt); tiltOn = true; gotTilt = false; b.textContent = 'Turn off'; b.setAttribute('aria-pressed', 'true');
+  setTimeout(() => { if (tiltOn && !gotTilt) note.textContent = 'No tilt data here. Open playground.html straight in your phone browser to try it.'; }, 1500);
+});
+
+// ---------- UI ----------
+function thumb(name) {
+  return `<svg viewBox="104 52 192 230" aria-hidden="true">${composeStatic(name)}</svg>`;
+}
+function composeStatic(name) {
+  const s = full(D.states[name]); const al = s.arms || s.armLeft;
+  let o = P.shadow + P.legs + P.body + P.apron + P.neck + P.neckerchief;
+  if (al === 'arm-left-hold') o += D.holdBack + (s.bowl ? P.bowl : '') + (s.bowl && s.steam ? D.steam.join('') : '') + D.holdFront;
+  else if (al) o += P[al];
+  if (s.armRight === 'arm-right-ladle') o += ladleArm(s.ladle); else if (s.armRight) o += P[s.armRight];
+  o += P.head + P.hair + (s.cheeks ? P.cheeks : '') + P[s.eyes] + P[s.brows] + P[s.mouth] + P.hat;
+  if (s.armFront) o += P[s.armFront];
+  s.effects.filter((e) => e !== 'fx-confetti').forEach((e) => { o += P[e]; });
+  return o;
+}
+const chips = $('#chips');
+chips.innerHTML = D.order.map((k) => `<button class="chip" data-s="${k}" aria-pressed="false">${thumb(k)}<span>${D.states[k].title}</span></button>`).join('');
+chips.addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; stopTour(); setState(b.dataset.s); });
+function updateUI(name) {
+  chips.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.s === name)));
+  $('#stateName').textContent = D.states[name].title;
+  $('#stateUse').textContent = D.states[name].use;
+}
+
+let tourTimer = 0;
+function stopTour() { if (!tourTimer) return; clearInterval(tourTimer); tourTimer = 0; const b = $('#tour'); b.textContent = 'Play all moods'; b.setAttribute('aria-pressed', 'false'); }
+function startTour(ms = 2300) {
+  stopTour(); const b = $('#tour'); b.textContent = 'Stop'; b.setAttribute('aria-pressed', 'true');
+  const next = () => setState(D.order[(D.order.indexOf(curName) + 1) % D.order.length]);
+  next(); tourTimer = setInterval(next, ms / spd);
+}
+$('#tour').addEventListener('click', () => (tourTimer ? stopTour() : startTour()));
+$('#tickle').addEventListener('click', () => { stopTour(); tickle(); });
+
+$('#speed').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  spd = +b.dataset.v; M.style.setProperty('--spd', spd);
+  $('#speed').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  if (tourTimer) startTour();
+});
+function setReduced(v) {
+  reduced = v; M.classList.toggle('reduced', v); $('#reduce').checked = v;
+  if (v) { cancelReact(); center(); }
+  setState(curName, { instant: true });
+}
+$('#reduce').addEventListener('change', (e) => setReduced(e.target.checked));
+$('#follow').addEventListener('change', (e) => { follow = e.target.checked; if (!follow) center(); });
+$('#bgs').addEventListener('click', (e) => {
+  const b = e.target.closest('.sw'); if (!b) return;
+  stage.dataset.bg = b.dataset.bg;
+  $('#bgs').querySelectorAll('.sw').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+});
+const sizeIn = $('#size');
+function applySize() { M.style.setProperty('--mh', sizeIn.value + 'px'); requestAnimationFrame(() => { $('#sizeOut').textContent = Math.round(M.getBoundingClientRect().height) + ' px tall'; }); }
+sizeIn.addEventListener('input', applySize);
+addEventListener('resize', applySize);
+
+// ---------- performance meter ----------
+const perf = { on: false, d: [], last: 0, n: 0, raf: 0 };
+const bench = { active: false, d: [] };
+function perfLoop(t) {
+  if (perf.last) { const dt = t - perf.last; perf.d.push(dt); if (perf.d.length > 180) perf.d.shift(); if (bench.active) bench.d.push(dt); }
+  perf.last = t;
+  if (perf.on && ++perf.n % 12 === 0) renderHud();
+  perf.raf = (perf.on || bench.active) ? requestAnimationFrame(perfLoop) : 0;
+  if (!perf.raf) perf.last = 0;
+}
+function startPerf() { if (!perf.raf) perf.raf = requestAnimationFrame(perfLoop); }
+const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)] || 16.7; };
+function renderHud() {
+  if (!perf.d.length) return;
+  const avg = perf.d.reduce((a, b) => a + b, 0) / perf.d.length, worst = Math.max(...perf.d.slice(-60));
+  $('#hud').innerHTML = `<em>${(1000 / avg).toFixed(0)}</em> fps · worst ${worst.toFixed(0)} ms<br>${document.querySelectorAll('#mascot .L').length} layers`;
+}
+$('#hudOn').addEventListener('change', (e) => { perf.on = e.target.checked; $('#hud').hidden = !perf.on; if (perf.on) startPerf(); });
+
+function stats(d) {
+  const med = median(d), hz = 1000 / med;
+  let dropped = 0, long = 0;
+  for (const x of d) { if (x > med * 1.5) dropped += Math.round(x / med) - 1; if (x > 50) long++; }
+  const sorted = [...d].sort((a, b) => a - b);
+  const p99 = sorted[Math.floor(sorted.length * .99)] || 0;
+  const avgFps = 1000 / (d.reduce((a, b) => a + b, 0) / d.length);
+  const smooth = d.length / (d.length + dropped) * 100;
+  return { frames: d.length, refreshHz: +hz.toFixed(0), avgFps: +avgFps.toFixed(1), smoothPct: +smooth.toFixed(1), dropped, p99Ms: +p99.toFixed(1), worstMs: +Math.max(...d).toFixed(1), over50ms: long, layers: document.querySelectorAll('#mascot .L').length };
+}
+function runBench(sec = 10) {
+  if (bench.active) return;
+  const btn = $('#bench'), res = $('#result');
+  bench.active = true; bench.d = []; startPerf();
+  btn.disabled = true; btn.textContent = 'Testing…';
+  res.hidden = false; res.innerHTML = '<b>Running.</b> Keep the screen on.<div class="bar"><i id="benchBar"></i></div>';
+  const t0 = performance.now();
+  startTour(1200);
+  const tk = setInterval(() => tickle(), 2600);
+  const pr = setInterval(() => { const el = $('#benchBar'); if (el) el.style.transform = `scaleX(${Math.min(1, (performance.now() - t0) / (sec * 1000)).toFixed(3)})`; }, 200);
+  setTimeout(() => {
+    clearInterval(tk); clearInterval(pr); stopTour(); bench.active = false;
+    const r = stats(bench.d); window.__bench = r; document.documentElement.dataset.bench = 'done';
+    const cls = r.smoothPct >= 97 ? 'good' : r.smoothPct >= 90 ? 'warn' : 'bad';
+    const word = cls === 'good' ? 'Smooth' : cls === 'warn' ? 'Mostly smooth' : 'Choppy';
+    res.innerHTML = `<span class="pill ${cls}">${word}</span>
+      <dl><dt>Smooth frames</dt><dd>${r.smoothPct}%</dd><dt>Average</dt><dd>${r.avgFps} fps</dd><dt>Screen refresh</dt><dd>${r.refreshHz} Hz</dd>
+      <dt>Dropped frames</dt><dd>${r.dropped} of ${r.frames + r.dropped}</dd><dt>Slowest frame</dt><dd>${r.worstMs} ms</dd><dt>Moving layers</dt><dd>${r.layers}</dd></dl>`;
+    btn.disabled = false; btn.textContent = 'Run 10-second test';
+  }, sec * 1000);
+}
+$('#bench').addEventListener('click', () => runBench(10));
+
+// ---------- in-app examples ----------
+$('#ctxEmpty').innerHTML = composeStatic('thinking');
+$('#ctxOk').innerHTML = composeStatic('order-confirmed');
+$('#ctxOops').innerHTML = composeStatic('oops');
+
+// ---------- boot ----------
+document.addEventListener('visibilitychange', () => { document.getAnimations().forEach((a) => { if (document.hidden) a.pause(); else a.play(); }); });
+if (reduced) { M.classList.add('reduced'); $('#reduce').checked = true; }
+applySize();
+setState(curName, { instant: true });
+blinkLoop(); glanceLoop();
+// warm caches while idle so the first switch to each mood is as cheap as the rest
+const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 300));
+idle(() => {
+  Object.keys(P).forEach((k) => frag(P[k]));
+  [holdMarkup(false), ladleArm(false)].forEach(frag);
+  Object.keys(P).filter((k) => k.startsWith('fx-')).forEach((k) => bbox([P[k]], 6));
+});
+window.__mascot = { setState, tickle, hatPop, runBench, states: D.order };
+if (/[?&]bench=1/.test(location.search)) setTimeout(() => runBench(10), 900);
+})();
+</script>
