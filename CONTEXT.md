@@ -28,8 +28,12 @@ The playbook (CLAUDE.md Part B) is at **Step 5: build the real app**. Customer a
 2. **Marketplace** (spec §21): chef onboarding, nearby chefs, mixed-chef checkout (retired with pay-per-meal), verified reviews, payouts.
 3. **Weekly packages** (spec §22, §22.3): same-day menus, reserved/consumed meal credits, a non-veg allowance (flexible or strict, per plan), skips (2 per week), add-ons paid from the **Kutti Wallet** first (an append-only ledger), kitchen progress (Cooking → Packed → On the way → Delivered), dish daily limits, a kitchen-wide cap, packages of 1–4 weeks, package prices set by the chef.
 4. **Customer UI:**
-   - Home: Kutti host card, a package card with a meal donut (veg / non-veg slices) and week strip, the Today card (Choose my lunch / Skip today), and chef offer cards.
+   - Home = today: Kutti host card, a package card with a meal donut (veg / non-veg slices) and week strip, the Today card (Choose my lunch / Skip today). Chef offer cards only for people without a package; with one, a single “More home chefs near you” link to the Kutti tab.
+   - Tabs: Home · Kutti · My orders · Profile. Kutti tab (most-used first, short sections with “See all”): Kutti host (refund → new messages → package running out → wallet), Kutti Wallet card (ⓘ explains it), Messages (latest 3), Explore home chefs (swipe shelf), Your package (compact row + Cancel package; the full package card lives on Home only), recently ended packages with refunds, Wallet activity (latest 3), Help.
+   - Cancel package (`package-cancel.tsx`, RPCs `cancel_package_quote` / `cancel_package`): takes effect at once; today's lunch is cancelled too unless the chef has started (past the cutoff or a kitchen stage); unused meals × meal value refunded to the UPI it was paid with via the normal refund queue; optional reason goes to the chef.
+   - My orders cards: date tile + dish photo (or Kutti's face on a day without a dish). A package day opens its own page (`PackageDayView` in `order/[id].tsx`): dish hero, Kutti status / review ask, kitchen progress, dish + add-ons, package left, delivery.
    - Choose screen, chef profile (ratings, menu served, reviews), My orders, Kutti Wallet, location picker (Kutti pin), profile with Appearance.
+   - Kutti asks “how was the food?” (`components/ReviewAsk.tsx` + `lib/reviews.ts`): tap-to-rate stars inside his card, a Kutti reaction per star, Post or Add a note (opens feedback with the stars pre-set). Shown at the top of My orders, and on Home in place of the host card when nothing urgent is happening (not within 45 min of delivery). Covers the last 7 days; “×” = later, remembered on the phone (`hb.reviewLater`). Order cards show your stars or a Kutti “Rate” pill.
 5. **Chef UI:**
    - Today board: counts, what to cook, needs-a-call, subscriber list, kitchen progress, and a delivery route that opens Google Maps (nearest first).
    - Menu: post today's menu, "Same as Monday", sold out / limits.
@@ -75,7 +79,7 @@ Full detail: `spec.md` §21, §22, §22.3 and the change log. Key points:
 - **Expo SDK 58**, `expo` pinned **exactly to `58.0.26`** (see §9), React Native 0.88, React 19.3, **Expo Router ~58** (typed routes, routes in `app/src/app`), React Compiler on.
 - Reanimated 4.7 + react-native-worklets 0.13, react-native-svg, expo-image, expo-linear-gradient, expo-location, expo-image-picker, react-native-webview (OpenStreetMap via Leaflet; no Google Maps billing).
 - **Supabase:** Postgres + RLS, security-definer RPCs with snake_case error codes, `internal` schema helpers, pg_cron `run_due_jobs()` every 5 min, Storage (`avatars`, `dishes`), Edge Functions (`create-payment`, `razorpay-webhook`, `process-refunds`, `geo`, `send-sms`).
-- **DB tests:** PGlite (Postgres in WASM) in `supabase/tests/db` (**163 checks**, no Docker).
+- **DB tests:** PGlite (Postgres in WASM) in `supabase/tests/db` (**176 checks**, no Docker).
 
 ---
 
@@ -140,7 +144,9 @@ supabase/
    10. `20261203000010_same_day_flow.sql`
    11. `…011_package_weeks.sql`
    12. `…012_chef_profile.sql`
-   13. Dev only: `seed.sql`, then `seed-packages.sql`, then `dev-tools.sql`
+   13. `20261204000013_package_cancel_status.sql` (enum value on its own)
+   14. `…014_package_cancel.sql`
+   15. Dev only: `seed.sql`, then `seed-packages.sql`, then `dev-tools.sql`
 
    Then turn on Phone auth with **test numbers** (README §1.3: `919000000000…919000000009` = OTP `123456`). Deploy the Edge Functions (README).
 4. **Run:** `cd app && npx expo start --lan --port 8081`, and open it in **Expo Go**.
@@ -229,6 +235,11 @@ Note: the live dev DB has been edited by hand during testing, so some seeded cus
 10. **The LAN IP changes** when the PC changes Wi-Fi: restart Expo with the new `REACT_NATIVE_PACKAGER_HOSTNAME`.
 11. **Never put** the service-role key, Razorpay secret, or the owner's personal email in code or commits.
 12. **The test clock is global**: reset to real time after testing.
+13. **Don't use Reanimated layout animations (`entering=` / `exiting=`).** On iOS + new architecture + native-stack transitions they can leave an invisible view catching every tap ("the screen froze, had to restart Expo Go"). Use `<Appear>` / `<Rise>` / `<Stagger>` from `components/Motion.tsx`: plain shared values started on mount, same look.
+14. **The Kutti curtain must never stick:** it has a 4 s watchdog, clears when the app returns from UPI or Maps, wraps navigation in try/catch, and lets a second tap through. Keep those if you change it.
+15. **Tab-bar badge (Kutti tab):** keep `<NativeTabs.Trigger.Badge>` always mounted and toggle `hidden`. Mounting/unmounting it rebuilds the native tab bar mid-transition (that froze the Kutti tab). Pass text only when unread > 0, because expo-router ignores `hidden` once the badge has text. The unread count is debounced (600 ms), since marking messages read fires one realtime event per message.
+16. **Tab freeze fix lives in `app/scripts/patch-native-tabs.mjs`** (runs on `npm install` via `postinstall`). expo-router NativeTabs blocked touches on a tab until a *deferred* render marked it focused; if that render lagged or was retried ("error during concurrent rendering… recover" warning), the tab you just opened was visible but dead. The patch keeps every tab touchable (iOS hides inactive tabs natively). If an expo-router update makes the script print "pattern not found", re-check this. `src/lib/devDiagnostics.ts` prints the real `[cause]` of that React warning in the Metro log (dev only).
+17. **Never animate (transform / opacity) a whole tab page or wrap its ScrollView in an animated view.** `TabScene` is now a passthrough: its replay on every focus (incl. coming back from a pushed screen) moved the ScrollView under the iOS large title while it was tracking the scroll, and the page could stick when swiping to the top. Keep the ScrollView the direct child of the screen.
 
 ---
 

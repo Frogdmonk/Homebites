@@ -7,8 +7,8 @@
 //   760 ms   the next screen is swapped in underneath (fully covered, never seen loading)
 //   1280 ms  everything lifts away together                  0.46 s standard ease
 // With Reduce Motion it is a calm cross-fade. Regular navigation keeps the native iOS slide / swipe-back.
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { AppState, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { KuttiLive, type KuttiMood } from '@/components/KuttiLive';
 import { T } from '@/components/ui';
@@ -22,6 +22,7 @@ const Ctx = createContext<Curtain>({ go: (navigate) => navigate() });
 export const useCurtain = () => useContext(Ctx);
 
 const T_KUTTI = 240, T_LINE = 420, T_SWAP = 760, T_LIFT = 1280, LIFT = 460;
+const WATCHDOG = 4000;   // the curtain can never stay longer than this, whatever happens
 const ease = (b: readonly number[]) => Easing.bezier(b[0], b[1], b[2], b[3]);
 
 export function CurtainProvider({ children }: { children: ReactNode }) {
@@ -31,8 +32,12 @@ export function CurtainProvider({ children }: { children: ReactNode }) {
   const busy = useRef(false);
   const grow = useSharedValue(0), layer = useSharedValue(0), kutti = useSharedValue(0), line = useSharedValue(0), lift = useSharedValue(0);
 
+  // Navigate safely: an error in the next screen's navigation must never leave the curtain (and its touch-blocking
+  // layer) on screen.
+  const safely = (navigate: () => void) => () => { try { navigate(); } catch (e) { if (__DEV__) console.warn('[curtain] navigation failed', e); } };
+
   const go = useCallback((navigate: () => void, opts: GoOptions = {}) => {
-    if (busy.current) return;
+    if (busy.current) { safely(navigate)(); return; }   // a second tap mid-transition still goes through (never swallowed)
     busy.current = true;
     if (opts.success) haptic.success(); else haptic.tap();
     setScene({ ...opts, key: Date.now() });
@@ -41,7 +46,7 @@ export function CurtainProvider({ children }: { children: ReactNode }) {
     if (reduced) {
       grow.set(1); kutti.set(1); line.set(1);
       layer.set(withSequence(withTiming(1, { duration: 260, easing: ease(EASE.inOut) }), withDelay(520, withTiming(0, { duration: 300, easing: ease(EASE.inOut) }))));
-      setTimeout(navigate, 280);
+      setTimeout(safely(navigate), 280);
       setTimeout(end, 1100);
       return;
     }
@@ -49,11 +54,21 @@ export function CurtainProvider({ children }: { children: ReactNode }) {
     grow.set(withSpring(1, appleSpring(0.62, 0.86)));
     kutti.set(withDelay(T_KUTTI, withSpring(1, appleSpring(0.5, 0.7))));
     line.set(withDelay(T_LINE, withTiming(1, { duration: 360, easing: ease(EASE.out) })));
-    setTimeout(navigate, T_SWAP);
+    setTimeout(safely(navigate), T_SWAP);
     lift.set(withDelay(T_LIFT, withTiming(1, { duration: LIFT, easing: ease(EASE.standard) })));
     layer.set(withDelay(T_LIFT + 60, withTiming(0, { duration: LIFT, easing: ease(EASE.standard) })));
     setTimeout(end, T_LIFT + LIFT + 120);
   }, [reduced, layer, grow, kutti, line, lift]);
+
+  // Fail-safes: the touch-blocking layer always goes away — after WATCHDOG ms, and when you come back from another app
+  // (UPI, Maps…) where the transition's timers may have been paused.
+  const clear = useCallback(() => { setScene(null); busy.current = false; layer.set(0); }, [layer]);
+  useEffect(() => {
+    if (!scene) return;
+    const t = setTimeout(clear, WATCHDOG);
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active' && Date.now() - scene.key > T_LIFT + LIFT) clear(); });
+    return () => { clearTimeout(t); sub.remove(); };
+  }, [scene, clear]);
 
   const from = scene?.from ?? { x: width / 2, y: height - 120 };
   const R = Math.hypot(Math.max(from.x, width - from.x), Math.max(from.y, height - from.y)) + 8;

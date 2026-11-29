@@ -50,19 +50,21 @@ export type Order = {
   expires_at: string | null; created_at: string; confirmed_at: string | null; cancelled_at: string | null; delivered_at: string | null;
   issue_reported_at: string | null; resolved_at: string | null; cancel_reason: string | null;
   address_snapshot: { label?: string; formatted_address?: string; flat_floor?: string; building?: string; landmark?: string; instructions?: string };
-  order_items: { id: string; dish_id: string; dish_name: string; category: 'veg' | 'non_veg'; dish_type: string; quantity: number; unit_price: number }[];
+  order_items: { id: string; dish_id: string; dish_name: string; category: 'veg' | 'non_veg'; dish_type: string; quantity: number; unit_price: number; dishes?: { photo_url: string | null } | null }[];
+  kitchen_stage?: KitchenStage;
   order_addons: { id: string; name: string; quantity: number; unit_price: number }[];
   refunds: { id: string; amount: number; reason: string; status: RefundStatus; created_at: string; processed_at: string | null; decision_note: string | null }[];
   checkouts: { status: string; amount: number; paid_at: string | null; payments: { id: string; status: string; amount: number; upi_app: string | null; rzp_payment_id: string | null; paid_at: string | null }[] } | null;
   chef?: ChefCard;
   reviewed?: string[];   // order_item ids already reviewed
+  ratings?: Record<string, number>;   // order_item id → your stars
 };
 export type Notification = { id: string; type: string; title: string; body: string; data: Record<string, unknown>; read_at: string | null; created_at: string };
 
 export const ORDER_SELECT =
   'id, number, date, order_type, status, chef_id, checkout_id, subscription_id, selected_by, addons_total, addons_status, items_total, delivery_fee, amount, distance_m, slot_label, expires_at, created_at, ' +
   'confirmed_at, cancelled_at, delivered_at, issue_reported_at, resolved_at, cancel_reason, address_snapshot, ' +
-  'order_items(id, dish_id, dish_name, category, dish_type, quantity, unit_price), order_addons(id, name, quantity, unit_price), ' +
+  'kitchen_stage, order_items(id, dish_id, dish_name, category, dish_type, quantity, unit_price, dishes(photo_url)), order_addons(id, name, quantity, unit_price), ' +
   'refunds(id, amount, reason, status, created_at, processed_at, decision_note), ' +
   'checkouts!orders_checkout_id_fkey(status, amount, paid_at, payments(id, status, amount, upi_app, rzp_payment_id, paid_at))';   // the order's own checkout (an add-on checkout also points back at the order)
 
@@ -91,10 +93,14 @@ export async function chefCards(ids: string[]): Promise<Record<string, ChefCard>
 async function withChefsAndReviews(orders: Order[]): Promise<Order[]> {
   const [cards, reviews] = await Promise.all([
     chefCards(orders.map((o) => o.chef_id)),
-    orders.length ? supabase.from('reviews').select('order_item_id').in('order_id', orders.map((o) => o.id)) : Promise.resolve({ data: [], error: null }),
+    orders.length ? supabase.from('reviews').select('order_item_id, rating').in('order_id', orders.map((o) => o.id)) : Promise.resolve({ data: [], error: null }),
   ]);
-  const done = new Set(((reviews.data ?? []) as { order_item_id: string }[]).map((r) => r.order_item_id));
-  return orders.map((o) => ({ ...o, chef: cards[o.chef_id], reviewed: o.order_items.filter((i) => done.has(i.id)).map((i) => i.id) }));
+  const stars = new Map(((reviews.data ?? []) as { order_item_id: string; rating: number }[]).map((r) => [r.order_item_id, r.rating]));
+  return orders.map((o) => ({
+    ...o, chef: cards[o.chef_id],
+    reviewed: o.order_items.filter((i) => stars.has(i.id)).map((i) => i.id),
+    ratings: Object.fromEntries(o.order_items.filter((i) => stars.has(i.id)).map((i) => [i.id, stars.get(i.id)!])),
+  }));
 }
 export async function getOrders(opts: { from?: string; date?: string; limit?: number } = {}): Promise<Order[]> {
   let q = supabase.from('orders').select(ORDER_SELECT).order('date', { ascending: false }).order('created_at', { ascending: false });
@@ -160,7 +166,8 @@ export type PackageToday = {
   addons_status: 'none' | 'paid' | 'pending_payment'; addons_upi_due: number; cutoff_at: string;
 };
 export type Subscription = Usage & {
-  id: string; name: string; price: number; meals: number; nonveg_meals: number; status: 'awaiting_payment' | 'active' | 'completed' | 'expired';
+  id: string; name: string; price: number; meals: number; nonveg_meals: number; status: 'awaiting_payment' | 'active' | 'completed' | 'expired' | 'cancelled';
+  cancelled_at?: string | null; cancel_reason?: string | null; cancel_refund?: { amount: number; status: RefundStatus } | null;
   start_date: string; end_date: string; credits_expire_on: string; skips_used: number; max_skips: number; weeks: number; meal_value: number; window_start: string | null;
   chef: ChefCard; today: PackageToday | null;
 };
@@ -184,6 +191,10 @@ export type Wallet = { balance: number; entries: WalletEntry[]; meal_credits: nu
 
 export const myPackages = async () => ((must(await supabase.rpc('my_packages')) as Subscription[]) ?? []);
 export const packageDay = async (orderId: string) => must(await supabase.rpc('package_day', { p_order_id: orderId })) as PackageDay;
+export type CancelQuote = { meals_left: number; refund: number; paid: boolean; today: 'cancelled' | 'kept' | 'none'; meal_value: number; today_dish: string | null };
+export const cancelPackageQuote = async (subId: string) => must(await supabase.rpc('cancel_package_quote', { p_sub: subId })) as CancelQuote;
+export const cancelPackage = async (subId: string, reason: string | null) =>
+  must(await supabase.rpc('cancel_package', { p_sub: subId, p_reason: reason })) as { refund: number; meals_left: number; today: CancelQuote['today'] };
 export const packageChefs = async (addressId: string) => ((must(await supabase.rpc('package_chefs', { p_address_id: addressId })) as PackageChef[]) ?? []);
 export const myWallet = async () => must(await supabase.rpc('my_wallet')) as Wallet;
 

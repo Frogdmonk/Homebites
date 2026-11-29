@@ -4,6 +4,7 @@
 //   (customer)  role = customer
 //   (chef)      role = chef (home cooks)
 //   (owner)     role = owner
+import '@/lib/devDiagnostics';   // dev only: show the real error behind React's "recovered" warning
 import { Baloo2_600SemiBold, Baloo2_700Bold } from '@expo-google-fonts/baloo-2';
 import { Fraunces_500Medium_Italic, Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
 import { PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans';

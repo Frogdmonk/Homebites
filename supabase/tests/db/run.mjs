@@ -449,6 +449,34 @@ console.log('\nChef profile (migration 012)');
   ok('profile: active packages, veg first', prof.plans.length > 0 && prof.plans[0].nonveg_meals <= prof.plans[prof.plans.length - 1].nonveg_meals);
 }
 
+console.log('\nCancel a package (migrations 013–014)');
+{
+  // Tuesday 15 Dec, 7 AM: Arjun's day is open (not chosen) → cancelled with the package; P1's strict package after the cutoff
+  const aToday = await pkgOrder(P2, '2026-12-15');
+  const before = (await admin('select internal.sub_usage($1) u', [subA.subscription_id]))[0].u;
+  ok('someone else can’t see or cancel your package', /package_not_found/.test(await err(() => as(P3, 'select public.cancel_package_quote($1)', [subA.subscription_id])))
+    && /package_not_found/.test(await err(() => as(P3, 'select public.cancel_package($1)', [subA.subscription_id]))));
+  const q = (await one(P2, 'select public.cancel_package_quote($1) q', [subA.subscription_id])).q;
+  ok('quote: unused meals × meal value, today will be cancelled', q.meals_left === before.remaining && q.refund === before.remaining * 10000 && q.today === 'cancelled' && q.paid === true, JSON.stringify(q));
+  const c = (await one(P2, `select public.cancel_package($1, 'Moving to Bangalore') r`, [subA.subscription_id])).r;
+  ok('cancel: refund matches the quote', c.refund === q.refund && c.today === 'cancelled', JSON.stringify(c));
+  ok('…package is cancelled, with the reason', (await admin('select status, cancel_reason from public.subscriptions where id = $1', [subA.subscription_id]))[0].cancel_reason === 'Moving to Bangalore');
+  ok('…today’s open day is cancelled', (await admin('select status from public.orders where id = $1', [aToday]))[0].status === 'cancelled');
+  ok('…the refund goes to the UPI it was paid with (refund queue)', (await svc(`select count(*)::int n from public.svc_claim_refunds(50) where rzp_payment_id = 'pay_pkg_arjun' and amount = $1`, [q.refund]))[0].n === (q.refund > 0 ? 1 : 0));
+  ok('…the chef is told, with the reason', (await one(LAKSHMI, `select count(*)::int n from public.notifications where type = 'package_cancelled' and body like '%Bangalore%'`)).n === 1);
+  ok('…the customer still sees it, with the refund', (await one(P2, 'select public.my_packages() p')).p.find((x) => x.id === subA.subscription_id)?.cancel_refund?.amount === q.refund);
+  ok('cancelling twice is refused', /cannot_cancel/.test(await err(() => as(P2, 'select public.cancel_package($1)', [subA.subscription_id]))));
+
+  await setClock('2026-12-15 11:30:00+05:30');   // after Lakshmi's 10:30 cutoff: P1's confirmed lunch is being made
+  const p1Today = await pkgOrder(P1, '2026-12-15');
+  const c2 = (await one(P1, 'select public.cancel_package($1) r', [bS.subscription_id])).r;
+  ok('after the cutoff, today’s lunch is kept and still comes', c2.today === 'kept' && (await admin('select status from public.orders where id = $1', [p1Today]))[0].status === 'confirmed', JSON.stringify(c2));
+  ok('…and only meals not already booked are refunded', c2.refund === c2.meals_left * 25000, JSON.stringify(c2));
+  ok('the package jobs leave a cancelled package alone', !!(await svc('select public.run_package_jobs() r'))[0].r
+    && (await admin('select status from public.subscriptions where id = $1', [bS.subscription_id]))[0].status === 'cancelled');
+  ok('a new package from the same chef is allowed again', !(await err(() => as(P2, 'select public.buy_package($1, (select default_address_id from public.customers))', [plan.id]))));
+}
+
 console.log('\nDev tools (supabase/dev-tools.sql, development only)');
 await db.exec('reset role'); await db.exec(readFileSync(join(ROOT, 'dev-tools.sql'), 'utf8'));
 const clk = (await one(P3, `select public.dev_set_clock('07:30') c`)).c;

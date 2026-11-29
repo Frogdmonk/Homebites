@@ -1,18 +1,47 @@
 // My orders (spec §15.1 #11, §22): every package day as a card — Upcoming · Past — with status, add-ons and refunds.
-// Kutti explains the empty states (no orders yet / nothing coming up) and a load error, with one clear next step.
+// Kutti hosts the page: he asks "how was the food?" about lunches you haven't rated (tap a star right in his card),
+// otherwise he talks about today's order and your lunches so far. He also explains the empty states and a load error.
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { Kutti } from '@/components/Kutti';
+import { KuttiHost } from '@/components/KuttiHost';
+import type { KuttiMood } from '@/components/KuttiLive';
 import { Stagger, TabScene } from '@/components/Motion';
 import { OrderCard } from '@/components/OrderBits';
+import { ReviewAsk } from '@/components/ReviewAsk';
 import { RowsSkeleton } from '@/components/Skeleton';
 import { Button, Segmented, T } from '@/components/ui';
 import { getOrders, getSettings, type Order } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
+import { reviewQueue } from '@/lib/reviews';
 import { C, CONT, F, R, S, SHADOW } from '@/theme/tokens';
 
+const MILESTONES = [5, 10, 25, 50, 75, 100, 150, 200];
+
+/** What Kutti says at the top of My orders when there's nothing to rate. */
+function hostFor(o: { first: string; orders: Order[]; today: string; lunches: number; rated: number }): { mood: KuttiMood; line: string; extras: string[] } {
+  const extras = [
+    o.rated ? `You’ve rated ${o.rated} ${o.rated === 1 ? 'dish' : 'dishes'}. Thank you for helping others choose ⭐` : 'After each lunch I’ll ask how it was. Your stars help other people choose ⭐',
+    'Skipped a day? Your meal is saved in your package for later 💛',
+    'Tap any order to see what was in it, the delivery and payments 🧾',
+  ];
+  const unpaid = o.orders.find((x) => x.status === 'awaiting_payment');
+  if (unpaid) return { mood: 'surprised', line: 'One order isn’t paid yet. Finish the payment to keep it 💳', extras };
+  const t = o.orders.find((x) => x.date === o.today && !['cancelled', 'expired'].includes(x.status));
+  const dish = t?.order_items[0]?.dish_name;
+  const chef = t?.chef?.name?.split(' ')[0] ?? 'Your chef';
+  if (t?.status === 'confirmed') return { mood: 'order-confirmed', line: `Today it’s ${dish ?? 'your lunch'}! ${chef} has it on the list 💛`, extras };
+  if (t?.status === 'awaiting_selection' || t?.status === 'pending_chef') return { mood: 'excited', line: 'Today’s menu is up! Choose your lunch on Home 🍱', extras };
+  if (o.lunches && MILESTONES.includes(o.lunches)) return { mood: 'celebration', line: `${o.lunches} home-cooked lunches, ${o.first || 'friend'}! You’re family now 🎉`, extras };
+  if (o.lunches) return { mood: 'happy', line: `You’ve enjoyed ${o.lunches} home-cooked ${o.lunches === 1 ? 'lunch' : 'lunches'} so far 🍱`, extras };
+  return { mood: 'welcome', line: `Your lunches will line up here, ${o.first || 'friend'}. I’ll keep count! 📋`, extras };
+}
+
 export default function MyOrders() {
+  const { profile } = useAuth();
+  const first = profile?.nickname || profile?.name?.split(' ')[0] || '';
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [today, setToday] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -34,11 +63,19 @@ export default function MyOrders() {
   const list = tab === 'upcoming' ? upcoming : past;
   const lunches = (orders ?? []).filter((o) => o.status === 'delivered' || o.status === 'resolved').reduce((a, o) => a + o.order_items.reduce((b, i) => b + i.quantity, 0), 0);
   const skipped = (orders ?? []).filter((o) => o.status === 'skipped').length;
+  const asks = orders && today ? reviewQueue(orders, today) : [];
+  const rated = (orders ?? []).reduce((a, o) => a + (o.reviewed?.length ?? 0), 0);
+  const host = orders && today ? hostFor({ first, orders, today, lunches, rated }) : null;
 
   return (
     <TabScene>
     <ScrollView style={{ flex: 1, backgroundColor: C.cream }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingTop: S.sm, paddingHorizontal: S.lg, paddingBottom: S.xxxl, gap: S.md }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={C.tint} />}>
+      {/* Kutti: "how was the food?" first; otherwise today's order and your lunches */}
+      {orders && orders.length > 0 && today ? (
+        asks.length ? <ReviewAsk items={asks} first={first} today={today} onChange={load} />
+          : host ? <KuttiHost key={host.line} mood={host.mood} line={host.line} extras={host.extras} /> : null
+      ) : null}
       {orders && orders.length > 0 ? (
         <View style={{ flexDirection: 'row', gap: S.sm }}>
           <Stat label="Coming up" value={String(upcoming.length)} />

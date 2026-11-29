@@ -39,6 +39,7 @@ In the dashboard open **SQL Editor** → **New query**, then for each file below
 10. `supabase/migrations/20261203000010_same_day_flow.sql` (same-day menu + reminders, chef's veg rule per plan, kitchen progress, kitchen cap)
 10b. `supabase/migrations/20261203000011_package_weeks.sql` (choose non-veg days a week + 1–4 weeks when subscribing)
 10c. `supabase/migrations/20261203000012_chef_profile.sql` (a chef's public profile: ratings, menu served, reviews)
+10d. `supabase/migrations/20261204000013_package_cancel_status.sql` then `20261204000014_package_cancel.sql` (customers can cancel a package; unused meals refunded to UPI)
 11. **Development only:** `supabase/seed.sql` (you as owner, 3 test chefs with dishes and menus, HB001–HB005, past orders with reviews). Never run this in production.
 12. **Development only, optional:** `supabase/dev-tools.sql` (free test packages + a test clock, see "Try the daily flow on any day" below). Never run it in production.
 
@@ -136,7 +137,7 @@ The migrations, seed data, business rules and security rules are tested in PGlit
 ```bash
 cd supabase/tests/db
 npm install
-npm test        # 163 checks: weekly packages (8 AM menu, reminders, chef follow-up, cutoff, credits, non-veg limit, skips, add-ons, wallet ledger), nearby chefs, mixed-chef checkout, per-chef cutoffs, refunds, free meal, verified reviews, chef sign-up, payouts, RLS, kitchen-pin privacy
+npm test        # 176 checks: weekly packages (8 AM menu, reminders, chef follow-up, cutoff, credits, non-veg limit, skips, add-ons, wallet ledger), nearby chefs, mixed-chef checkout, per-chef cutoffs, refunds, free meal, verified reviews, chef sign-up, payouts, RLS, kitchen-pin privacy
 ```
 
 ## 4. App checks

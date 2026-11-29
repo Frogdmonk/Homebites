@@ -7,7 +7,8 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
-import Animated, { FadeIn, FadeOut, ReduceMotion, SlideInRight, useAnimatedStyle, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, withSpring } from 'react-native-reanimated';
+import { Appear } from '@/components/Motion';
 import { Avatar } from '@/components/Chef';
 import { DishImage } from '@/components/Dish';
 import { Icon } from '@/components/Icon';
@@ -28,8 +29,6 @@ import { appleSpring, C, CONT, F, R, S, SHADOW } from '@/theme/tokens';
 type Step = 'role' | 'name' | 'meal' | 'time' | 'place' | 'kitchen' | 'photo' | 'kloc' | 'range' | 'cutoff' | 'upi';
 const CUSTOMER: Step[] = ['role', 'name', 'meal', 'time', 'place'];
 const CHEF: Step[] = ['role', 'name', 'kitchen', 'photo', 'kloc', 'range', 'cutoff', 'upi'];
-const SPR = appleSpring(0.5, 0.86);
-const enter = SlideInRight.springify().damping(SPR.damping).stiffness(SPR.stiffness).reduceMotion(ReduceMotion.System);
 const FEES = [0, 1000, 1500, 2000, 3000];
 const RANGES = [2000, 3000, 4000, 5000, 6000];
 const CUTOFFS = [{ v: '10:00', l: '10:00 AM', sub: 'Early: most time to cook' }, { v: '10:30', l: '10:30 AM', sub: 'Recommended: good for you and customers' }, { v: '11:00', l: '11:00 AM', sub: 'Late: quick dishes only' }];
@@ -162,12 +161,12 @@ export default function Register() {
       {/* Kutti + his question */}
       <View style={{ alignItems: 'center', gap: S.md }}>
         {step !== 'kloc' ? <KuttiLive state={mood} height={step === 'role' ? 190 : 160} interactive /> : null}
-        <Animated.View key={`q-${step}`} entering={FadeIn.duration(320).reduceMotion(ReduceMotion.System)} exiting={FadeOut.duration(120)}
+        <Appear key={`q-${step}`} from="fade"
           style={[{ backgroundColor: C.surface, borderRadius: R.xl, paddingVertical: S.lg, paddingHorizontal: S.xl, alignSelf: 'stretch', gap: 4 }, CONT, SHADOW.e2]}>
           <T v="kutti" center color={C.muted} style={{ fontSize: 16 }}>{q.hi}</T>
           <T v="kutti" center style={{ fontSize: 24, lineHeight: 30 }} accessibilityRole="header">{q.ask}</T>
           {q.note ? <T v="caption" center style={{ marginTop: 2 }}>{q.note}</T> : null}
-        </Animated.View>
+        </Appear>
       </View>
 
       {answers.length ? (
@@ -181,7 +180,7 @@ export default function Register() {
         </View>
       ) : null}
 
-      <Animated.View key={`a-${step}`} entering={enter} style={{ gap: S.md }}>
+      <Appear key={`a-${step}`} from="right" style={{ gap: S.md }}>
         {step === 'role' ? (
           <View style={{ gap: S.md }}>
             <RoleCard emoji="🍱" title="I want to order lunch" body="Fresh home-cooked food from chefs near you, delivered to your desk." onPress={() => { setRole('customer'); go('name'); }} />
@@ -277,7 +276,7 @@ export default function Register() {
         ) : null}
 
         {error && step !== 'name' && step !== 'kitchen' ? <T v="caption" color={C.bad} center style={{ fontFamily: F.bodyBold }}>{error}</T> : null}
-      </Animated.View>
+      </Appear>
     </Screen>
   );
 }

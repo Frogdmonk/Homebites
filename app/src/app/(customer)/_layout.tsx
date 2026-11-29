@@ -15,6 +15,7 @@ export default function CustomerLayout() {
         <Stack.Screen name="location" options={{ headerShown: false }} />
         <Stack.Screen name="dish/[id]" options={{ headerShown: false, presentation: 'modal', contentStyle: { backgroundColor: C.cream } }} />
         <Stack.Screen name="pay/[id]" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="package-cancel" options={{ presentation: 'modal', contentStyle: { backgroundColor: C.cream } }} />
       </Stack>
       </CurtainProvider>
     </CartProvider>

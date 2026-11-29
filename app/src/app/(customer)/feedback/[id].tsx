@@ -18,10 +18,11 @@ import { C, CONT, F, R, S, SHADOW } from '@/theme/tokens';
 const WORDS = ['', 'Not good', 'Could be better', 'Okay', 'Tasty!', 'Loved it!'];
 
 export default function Feedback() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // item + r: arriving from Kutti's tap-to-rate card, with that dish's stars already chosen
+  const { id, item, r } = useLocalSearchParams<{ id: string; item?: string; r?: string }>();
   const { profile } = useAuth();
   const [order, setOrder] = useState<Order | null>(null);
-  const [rating, setRating] = useState<Record<string, number>>({});
+  const [rating, setRating] = useState<Record<string, number>>(() => (item && Number(r) >= 1 && Number(r) <= 5 ? { [item]: Number(r) } : {}));
   const [comment, setComment] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -62,7 +63,7 @@ export default function Feedback() {
     <Screen header={<TopBar title="Rate your lunch" sub={order?.chef?.kitchen_name} />}
       footer={<Button label={rated.length > 1 ? `Post ${rated.length} reviews` : 'Post review'} onPress={send} loading={busy} disabled={!rated.length} />}>
       <View style={{ alignItems: 'center' }}>
-        <Kutti state={avg >= 4.5 ? 'excited' : avg >= 3.5 ? 'happy' : avg >= 2.5 ? 'thinking' : avg ? 'sad' : 'happy'} height={140} />
+        <Kutti state={avg >= 4.5 ? 'celebration' : avg >= 3.5 ? 'excited' : avg >= 2.5 ? 'happy' : avg >= 1.5 ? 'oops' : avg ? 'sad' : 'thinking'} height={140} />
       </View>
       {order && todo.length === 0 ? <Banner tone="ok" title="You’ve rated everything in this order" body="Thank you! ❤️" /> : null}
       {todo.map((i) => (

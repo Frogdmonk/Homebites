@@ -29,18 +29,29 @@ export function orderStops<T extends Stop>(start: Pt, stops: T[]): T[] {
 /** Total straight-line length of a route from the start, in metres. */
 export const routeLength = (start: Pt, route: Pt[]) => route.reduce((sum, p, i) => sum + metres(i ? route[i - 1] : start, p), 0);
 
+const ll = (p: Pt) => `${+p.lat.toFixed(6)},${+p.lng.toFixed(6)}`;
+
 /**
- * Google Maps multi-stop links (destination + up to 9 waypoints each, the Maps URLs limit on phones).
- * The origin is left out, so Maps starts from where the chef is right now.
+ * Google Maps multi-stop links that START NAVIGATION straight away (not a route preview):
+ * an explicit origin (the chef's current location) + dir_action=navigate. Up to 9 waypoints + the destination per link
+ * (the Maps URLs limit), so long runs are split. Driving mode: Google Maps supports stops in navigation for driving.
  */
-export function mapsRouteUrls(route: Pt[]): string[] {
+export function mapsRouteUrls(route: Pt[], origin?: Pt | null): string[] {
   const urls: string[] = [];
   for (let i = 0; i < route.length; i += 10) {
     const chunk = route.slice(i, i + 10);
     const dest = chunk[chunk.length - 1];
-    const ll = (p: Pt) => `${+p.lat.toFixed(6)},${+p.lng.toFixed(6)}`;
     const way = chunk.slice(0, -1).map(ll).join('|');
-    urls.push(`https://www.google.com/maps/dir/?api=1&destination=${ll(dest)}${way ? `&waypoints=${encodeURIComponent(way)}` : ''}&travelmode=two-wheeler`);
+    // link 2+ starts from the last stop of the previous link (where the chef will be)
+    const from = i === 0 ? origin : route[i - 1];
+    urls.push('https://www.google.com/maps/dir/?api=1'
+      + (from ? `&origin=${ll(from)}` : '')
+      + `&destination=${ll(dest)}`
+      + (way ? `&waypoints=${encodeURIComponent(way)}` : '')
+      + '&travelmode=driving&dir_action=navigate');
   }
   return urls;
 }
+
+/** One stop: start turn-by-turn navigation from where you are. */
+export const mapsStopUrl = (p: Pt) => `https://www.google.com/maps/dir/?api=1&destination=${ll(p)}&travelmode=two-wheeler&dir_action=navigate`;

@@ -51,6 +51,7 @@ const MESSAGES: Record<string, string> = {
   bad_refund_amount: 'That refund amount isn’t possible.',
   plan_not_found: 'That package isn’t available any more.',
   package_already_active: 'You already have an active package with this chef.',
+  package_not_found: 'We couldn’t find that package.',
   package_not_active: 'This package isn’t active.',
   cannot_change: 'This day can’t be changed any more.',
   selection_closed: 'Today’s choices are closed. Call your chef if you need a change.',

@@ -2,6 +2,7 @@
 // (dishes + paid add-ons), "Needs a call" (no choice after the reminder → call / WhatsApp, record what they said),
 // every subscriber's choice with filters, and the delivery run: per slot the best stop order (nearest first from
 // your kitchen) with one-tap multi-stop Google Maps navigation, then Call, Delivered, Problem per stop.
+import * as Location from 'expo-location';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { Fragment, useCallback, useState } from 'react';
@@ -21,7 +22,7 @@ import { ask } from '@/lib/confirm';
 import { friendlyError } from '@/lib/errors';
 import { greeting, km, rupees, shortDate } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
-import { mapsRouteUrls, metres, orderStops, routeLength } from '@/lib/route';
+import { mapsRouteUrls, mapsStopUrl, metres, orderStops, routeLength, type Pt } from '@/lib/route';
 import { supabase } from '@/lib/supabase';
 import { C, CONT, F, R, S, SHADOW, GRAD, HERO_EDGE } from '@/theme/tokens';
 
@@ -89,6 +90,26 @@ export default function ChefToday() {
     if (e) { setError(friendlyError(e)); haptic.error(); return; }
     haptic.success();
     load();
+  }
+
+  // Start navigation in Google Maps from where the chef is now (falls back to the kitchen), through every stop in order.
+  async function startRoute(stops: Pt[], part: number, kitchen: Pt) {
+    haptic.tap();
+    setBusy('route' + part);
+    let here: Pt | null = null;
+    try {
+      const perm = await Location.requestForegroundPermissionsAsync();
+      if (perm.status === 'granted') {
+        const last = await Location.getLastKnownPositionAsync({ maxAge: 120_000 });
+        const pos = last ?? await Promise.race([
+          Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+          new Promise<null>((r) => setTimeout(() => r(null), 5000)),
+        ]);
+        if (pos) here = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      }
+    } catch { /* no location: start from the kitchen */ }
+    setBusy(null);
+    Linking.openURL(mapsRouteUrls(stops, here ?? kitchen)[part]);
   }
 
   const record = (c: BoardCustomer) => router.push({ pathname: '/record/[id]', params: { id: c.order_id, name: c.customer.name } });
@@ -263,12 +284,12 @@ export default function ChefToday() {
                   </View>
                 </View>
                 {urls.map((u, i) => (
-                  <Press key={u} onPress={() => { haptic.tap(); Linking.openURL(u); }} scaleTo={0.98} accessibilityRole="button"
+                  <Press key={u} onPress={() => kitchen && startRoute(pending, i, kitchen)} disabled={busy === 'route' + i} scaleTo={0.98} accessibilityRole="button"
                     accessibilityLabel={urls.length > 1 ? `Navigate route ${i + 1} of ${urls.length}` : 'Navigate all stops in Google Maps'}
                     style={[{ minHeight: 48, borderRadius: R.pill, backgroundColor: C.tur, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }, CONT]}>
                     <Icon name="pin" size={16} color={C.onTur} />
                     <T style={{ fontFamily: F.bodyBold, fontSize: 16, color: C.onTur }}>
-                      {urls.length > 1 ? `Route ${i + 1} of ${urls.length} · stops ${i * 10 + 1}–${Math.min((i + 1) * 10, pending.length)}` : 'Navigate all in Google Maps'}
+                      {busy === 'route' + i ? 'Finding you…' : urls.length > 1 ? `Start route ${i + 1} of ${urls.length} · stops ${i * 10 + 1}–${Math.min((i + 1) * 10, pending.length)}` : 'Start navigation · all stops'}
                     </T>
                   </Press>
                 ))}
@@ -294,7 +315,7 @@ export default function ChefToday() {
                   {prev ? <T v="caption" style={{ fontFamily: F.bodyBold }}>{n === 1 ? 'From your kitchen' : `From stop ${(n ?? 1) - 1}`}: {km(metres(prev, r))}</T> : null}
                   {r.address.instructions ? <T v="caption" color={C.tint}>“{r.address.instructions}”</T> : null}
                   <View style={{ flexDirection: 'row', gap: S.sm, flexWrap: 'wrap', marginTop: 2 }}>
-                    <Action icon="pin" label="Navigate" onPress={() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}&travelmode=two-wheeler`)} />
+                    <Action icon="pin" label="Navigate" onPress={() => Linking.openURL(mapsStopUrl(r))} />
                     <Action icon="phone" label="Call" onPress={() => Linking.openURL(`tel:+${r.phone}`)} />
                     {r.status === 'confirmed' ? <Action icon="check" label="Delivered" primary busy={busy === r.order_id + 'delivered'} onPress={() => act(r, 'delivered')} /> : null}
                     {r.status === 'confirmed' || r.status === 'delivered' ? <Action icon="info" label="Problem" onPress={() => act(r, 'problem')} /> : null}
@@ -321,6 +342,7 @@ function label(c: BoardCustomer): string {
     case 'skipped': return 'Skipped';
     case 'pending_chef': return 'Needs a call';
     case 'unconfirmed': return 'Not scheduled';
+    case 'cancelled': return 'Cancelled';
     default: return 'Not chosen';
   }
 }

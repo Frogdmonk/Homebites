@@ -1,10 +1,13 @@
 // Customer Home (spec §22): Kutti hosts it. He stands on top of the Today card and talks about your lunch live
-// (menu ready → his pick, booked, cooking, on the way, delivered, skipped); tap him for tips and stats. Below:
+// (menu ready → his pick, booked, cooking, on the way, delivered, skipped); tap him for tips and stats.
+// When nothing urgent is happening and a lunch isn't rated yet, his card becomes "How was the food?" (tap a star).
+// With a package, Home stays about today: other chefs are one quiet link (they live on the Kutti tab). Below:
 // your package as a week (Kutti on today), and home chefs near you with their weekly plans.
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Avatar } from '@/components/Chef';
 import { ChefOffer } from '@/components/ChefOffer';
 import { Icon } from '@/components/Icon';
 import { KuttiHost } from '@/components/KuttiHost';
@@ -12,9 +15,10 @@ import type { KuttiMood } from '@/components/KuttiLive';
 import { Stagger, TabScene } from '@/components/Motion';
 import { PackageCard, TodayHero, type DayDot } from '@/components/Package';
 import { Press } from '@/components/Press';
+import { ReviewAsk } from '@/components/ReviewAsk';
 import { RowsSkeleton } from '@/components/Skeleton';
 import { Banner, Button, T } from '@/components/ui';
-import { getAddresses, getSettings, myPackages, myWallet, packageChefs, packageDay, type Address, type PackageChef, type PackageDay, type PublicSettings, type Subscription } from '@/lib/api';
+import { getAddresses, getOrders, getSettings, myPackages, myWallet, packageChefs, packageDay, type Address, type Order, type PackageChef, type PackageDay, type PublicSettings, type Subscription } from '@/lib/api';
 import { useAuth, type Profile } from '@/lib/auth';
 import { ask } from '@/lib/confirm';
 import { useCurtain } from '@/lib/curtain';
@@ -22,13 +26,15 @@ import { friendlyError } from '@/lib/errors';
 import { greeting, rupees } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { onboarding } from '@/lib/onboarding';
+import { reviewQueue } from '@/lib/reviews';
 import { supabase } from '@/lib/supabase';
 import { C, CONT, F, R, S, SHADOW } from '@/theme/tokens';
 
 const LABEL = { home: 'Home', work: 'Work', other: 'Other' } as const;
 type HomeData = { settings: PublicSettings; addresses: Address[]; subs: Subscription[]; chefs: PackageChef[]; wallet: number; offset: number; addressId: string | null;
   days: Record<string, PackageDay>;     // today's menu per open package day (dish photos on the Today card)
-  week: Record<string, DayDot[]> };     // every day of each active package (the week strip)
+  week: Record<string, DayDot[]>;      // every day of each active package (the week strip)
+  recent: Order[] };                     // the last week's orders (Kutti asks how the food was)
 
 async function fetchHome(preferred: string | null | undefined): Promise<HomeData> {
   const t0 = Date.now();
@@ -37,16 +43,18 @@ async function fetchHome(preferred: string | null | undefined): Promise<HomeData
   const address = addresses.find((a) => a.id === preferred) ?? addresses.find((a) => a.in_range) ?? addresses[0];
   const activeIds = subs.filter((s) => s.status === 'active').map((s) => s.id);
   const todays = subs.filter((s) => s.status === 'active' && s.today).map((s) => s.today!.order_id);
-  const [chefs, dayList, weekRows] = await Promise.all([
+  const weekAgo = new Date(Date.parse(settings.today + 'T00:00:00Z') - 7 * 86_400_000).toISOString().slice(0, 10);
+  const [chefs, dayList, weekRows, recent] = await Promise.all([
     address ? packageChefs(address.id) : Promise.resolve([]),
     Promise.all(todays.map((id) => packageDay(id).catch(() => null))),
     activeIds.length ? supabase.from('orders').select('date, status, subscription_id').in('subscription_id', activeIds) : Promise.resolve({ data: [] }),
+    getOrders({ from: weekAgo, limit: 20 }).catch(() => [] as Order[]),   // optional: Home still works without it
   ]);
   const days: Record<string, PackageDay> = {};
   dayList.forEach((d) => { if (d) days[d.order.id] = d; });
   const week: Record<string, DayDot[]> = {};
   for (const r of ((weekRows as { data: { date: string; status: string; subscription_id: string }[] | null }).data ?? [])) (week[r.subscription_id] ??= []).push({ date: r.date, status: r.status });
-  return { settings, addresses, subs, chefs, wallet: w.balance, offset, addressId: address?.id ?? null, days, week };
+  return { settings, addresses, subs, chefs, wallet: w.balance, offset, addressId: address?.id ?? null, days, week, recent };
 }
 
 /** Kutti's pick: your usual meal if your package allows it, the chef's special first, then the best rated. */
@@ -146,6 +154,13 @@ export default function Home() {
     curtain.go(() => load(), { mood: 'winking', line: 'Skipped! Your meal is saved for later 💛' });
   }
 
+  // "How was the food?": only when nothing urgent needs Kutti (choosing, cooking, on the way), and not in the first
+  // 45 minutes after a lunch arrives (let them eat first).
+  const t = lead?.today;
+  const busyToday = !!t && (['awaiting_selection', 'pending_chef'].includes(t.status)
+    || (t.status === 'confirmed' && ['preparing', 'prepared', 'out_for_delivery'].includes(t.kitchen_stage ?? '')));
+  const asks = data && !busyToday ? reviewQueue(data.recent, today, { nowMs: now ?? undefined, graceMin: 45 }) : [];
+
   const host = hostFor({ first, sub: lead, day: lead ? dayOf(lead) : null, pick, weekend, hasAddress: !!address, anyChefs: others.length > 0, enjoyed, loading: !data && !error });
 
   return (
@@ -181,7 +196,8 @@ export default function Home() {
 
       <View style={{ paddingHorizontal: S.lg, gap: S.lg, marginTop: S.sm }}>
         {/* Kutti, host of Home: his own card, hat popping out of the top */}
-        <KuttiHost key={host.line} mood={host.mood} line={host.line} extras={host.extras} />
+        {asks.length ? <ReviewAsk items={asks} first={first} today={today} onChange={load} />
+          : <KuttiHost key={host.line} mood={host.mood} line={host.line} extras={host.extras} />}
         {error ? <Banner tone="bad" title="Couldn’t load" body={error}><Button label="Try again" variant="secondary" onPress={load} style={{ marginTop: S.sm }} /></Banner> : null}
         {!data && !error ? <RowsSkeleton rows={2} /> : null}
         {data && !address ? (
@@ -196,16 +212,34 @@ export default function Home() {
         {active.map((s) => (
           <View key={s.id} style={{ gap: S.md }}>
             {/* your package first (what you have), then today (what to do) */}
-            <PackageCard sub={s} days={data?.week[s.id] ?? []} today={today} />
+            <PackageCard sub={s} days={data?.week?.[s.id] ?? []} today={today} />
             <TodayHero sub={s} msLeft={msLeft(s)} day={dayOf(s)} kuttiPick={s.id === lead?.id ? pick : null} onSkip={(id) => skipToday(id, s)} />
           </View>
         ))}
         </Stagger>
 
-        {data && others.length > 0 ? (
-          <View style={{ gap: S.md, marginTop: active.length ? S.sm : 0 }}>
-            <View style={[{ gap: 2 }, active.length ? null : { backgroundColor: C.surface, borderRadius: R.xl, padding: S.lg }, active.length ? null : CONT, active.length ? null : SHADOW.e1]}>
-              <T style={{ fontFamily: F.display, fontSize: 24, lineHeight: 29, color: C.ink }} accessibilityRole="header">{active.length ? 'More chefs near you' : 'Weekly packages near you'}</T>
+        {/* with a package, Home stays about today: other chefs live on the Kutti tab (one quiet link here) */}
+        {data && others.length > 0 && active.length ? (
+          <Press onPress={() => router.navigate('/kutti' as never)} scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`${others.length} more home chefs near you, in the Kutti tab`}
+            style={[{ flexDirection: 'row', alignItems: 'center', gap: S.md, backgroundColor: C.surface, borderRadius: R.xl, paddingVertical: S.md, paddingHorizontal: S.lg, marginTop: S.sm }, CONT, SHADOW.e1]}>
+            <View style={{ flexDirection: 'row' }}>
+              {others.slice(0, 3).map((c, i) => (
+                <View key={c.chef.id} style={{ marginLeft: i ? -12 : 0, borderRadius: 22, borderWidth: 2, borderColor: C.surface }}>
+                  <Avatar name={c.chef.name} photo={c.chef.photo_url} size={36} />
+                </View>
+              ))}
+            </View>
+            <View style={{ flex: 1 }}>
+              <T v="title" style={{ fontSize: 16 }}>More home chefs near you</T>
+              <T v="caption">{others.length} {others.length === 1 ? 'kitchen' : 'kitchens'} · in the Kutti tab</T>
+            </View>
+            <Icon name="chevronRight" size={16} color={C.dis} stroke={2.4} />
+          </Press>
+        ) : null}
+        {data && others.length > 0 && !active.length ? (
+          <View style={{ gap: S.md }}>
+            <View style={[{ gap: 2, backgroundColor: C.surface, borderRadius: R.xl, padding: S.lg }, CONT, SHADOW.e1]}>
+              <T style={{ fontFamily: F.display, fontSize: 24, lineHeight: 29, color: C.ink }} accessibilityRole="header">Weekly packages near you</T>
               <T v="caption">Pay once a week. Choose each day’s dish every morning by your chef’s cutoff.</T>
             </View>
             {others.map((c) => <ChefOffer key={c.chef.id} c={c} />)}

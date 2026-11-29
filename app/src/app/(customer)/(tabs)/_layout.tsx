@@ -12,14 +12,18 @@ function useUnread(customerId: string | undefined) {
   useEffect(() => {
     if (!customerId) return;
     let live = true;
-    const load = () => supabase.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null)
+    let t: ReturnType<typeof setTimeout> | null = null;
+    const fetchCount = () => supabase.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null)
       .then(({ count }) => { if (live) setN(count ?? 0); });
-    load();
+    // Marking messages read sends one realtime event PER message: coalesce the burst into one refresh, so the native
+    // tab bar isn't re-rendered dozens of times in a row (that froze the screen when opening the Kutti tab).
+    const load = () => { if (t) clearTimeout(t); t = setTimeout(fetchCount, 600); };
+    fetchCount();
     // unique per mount: the old channel is removed in the background, and reusing its name would return it already subscribed
     const ch = supabase.channel(`inbox-${customerId}-${Math.random().toString(36).slice(2, 10)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `customer_id=eq.${customerId}` }, load)
       .subscribe();
-    return () => { live = false; supabase.removeChannel(ch); };
+    return () => { live = false; if (t) clearTimeout(t); supabase.removeChannel(ch); };
   }, [customerId]);
   return n;
 }
@@ -41,15 +45,17 @@ export default function CustomerTabs() {
         <NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} md="home" />
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="orders">
-        <NativeTabs.Trigger.Icon sf={{ default: 'bag', selected: 'bag.fill' }} md="shopping_bag" />
-        <NativeTabs.Trigger.Label>My orders</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="kutti">
         {/* Kutti's avatar (same framing as KuttiFace): smiling, and winking when his tab is open */}
         <NativeTabs.Trigger.Icon src={{ default: require('../../../../assets/images/tab-kutti.png'), selected: require('../../../../assets/images/tab-kutti-on.png') }} renderingMode="original" />
         <NativeTabs.Trigger.Label>Kutti</NativeTabs.Trigger.Label>
-        {unread > 0 ? <NativeTabs.Trigger.Badge>{unread > 9 ? '9+' : String(unread)}</NativeTabs.Trigger.Badge> : null}
+        {/* always mounted, only hidden: adding / removing the Badge element makes the native tab bar rebuild itself */}
+        {/* (expo-router ignores `hidden` when the badge has text, so the text is only passed when there's something unread) */}
+        <NativeTabs.Trigger.Badge hidden={unread === 0}>{unread > 0 ? (unread > 9 ? '9+' : String(unread)) : undefined}</NativeTabs.Trigger.Badge>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="orders">
+        <NativeTabs.Trigger.Icon sf={{ default: 'bag', selected: 'bag.fill' }} md="shopping_bag" />
+        <NativeTabs.Trigger.Label>My orders</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="profile">
         <NativeTabs.Trigger.Icon sf={{ default: 'person.crop.circle', selected: 'person.crop.circle.fill' }} md="account_circle" />

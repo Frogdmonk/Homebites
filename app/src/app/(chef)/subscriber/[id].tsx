@@ -22,7 +22,7 @@ type Sub = SubscriberRow & { veg_flexible?: boolean; veg_remaining?: number; veg
 
 const STATUS: Record<string, string> = {
   awaiting_selection: 'Not chosen yet', pending_chef: 'Needs a call', confirmed: 'Confirmed', skipped: 'Skipped', unconfirmed: 'Not scheduled',
-  delivered: 'Delivered', delivery_issue: 'To verify', resolved: 'Sorted', cancelled: 'Kitchen closed',
+  delivered: 'Delivered', delivery_issue: 'To verify', resolved: 'Sorted', cancelled: 'Cancelled',
 };
 const STAGE: Record<string, string> = { preparing: 'Cooking', prepared: 'Packed', out_for_delivery: 'On the way' };
 

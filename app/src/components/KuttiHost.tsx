@@ -3,10 +3,10 @@
 // page dots show there's more. Mood and words follow what matters right now.
 import { useState } from 'react';
 import { View } from 'react-native';
-import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { haptic } from '@/lib/haptics';
 import { C, CONT, F, R, S, SHADOW } from '@/theme/tokens';
 import { KuttiLive, type KuttiMood } from './KuttiLive';
+import { Appear } from './Motion';
 import { Press } from './Press';
 import { T } from './ui';
 
@@ -29,9 +29,9 @@ export function KuttiHost({ mood, line, extras = [] }: { mood: KuttiMood; line: 
         style={[{ minHeight: KH - POP + 6, backgroundColor: C.surface, borderRadius: R.xl, paddingLeft: KUTTI_W + S.lg + 4, paddingRight: S.lg, paddingVertical: S.md, justifyContent: 'center', gap: 8 }, CONT, SHADOW.e2]}>
         {/* a soft turmeric spotlight behind Kutti: he stands on it rather than floating */}
         <View pointerEvents="none" style={{ position: 'absolute', left: BODY_X - SPOT / 2, bottom: 6, width: SPOT, height: SPOT, borderRadius: SPOT / 2, backgroundColor: C.tur100 }} />
-        <Animated.View key={shown} entering={FadeIn.duration(240).reduceMotion(ReduceMotion.System)}>
+        <Appear key={shown} from="fade">
           <T style={{ fontFamily: F.kuttiSemi, fontSize: 17, lineHeight: 23, color: C.ink }} accessibilityLiveRegion="polite">{shown}</T>
-        </Animated.View>
+        </Appear>
         {lines.length > 1 ? (
           <View style={{ flexDirection: 'row', gap: 5 }} importantForAccessibility="no-hide-descendants">
             {lines.map((_, k) => <View key={k} style={{ width: k === at ? 14 : 5, height: 5, borderRadius: 3, backgroundColor: k === at ? C.tur : C.fillStrong }} />)}
