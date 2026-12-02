@@ -300,7 +300,7 @@ function RoleCard({ emoji, title, body, onPress }: { emoji: string; title: strin
 function Choice({ on, icon, title, sub, onPress }: { on: boolean; icon: 'clock' | 'gift' | 'close'; title: string; sub: string; onPress: () => void }) {
   return (
     <Press onPress={() => { haptic.select(); onPress(); }} accessibilityRole="radio" accessibilityState={{ selected: on }}
-      style={[{ flexDirection: 'row', alignItems: 'center', gap: S.md, minHeight: 64, paddingHorizontal: S.lg, backgroundColor: on ? C.aub : C.white, borderRadius: R.lg }, CONT, SHADOW.e1]}>
+      style={[{ flexDirection: 'row', alignItems: 'center', gap: S.md, minHeight: 64, paddingHorizontal: S.lg, backgroundColor: on ? C.aub : C.surface, borderRadius: R.lg }, CONT, SHADOW.e1]}>
       <Icon name={icon} color={on ? C.tur : C.tint} />
       <View style={{ flex: 1 }}>
         <T v="title" color={on ? C.white : C.ink}>{title}</T>

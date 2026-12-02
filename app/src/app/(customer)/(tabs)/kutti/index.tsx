@@ -186,7 +186,7 @@ export default function KuttiTab() {
       {chefs.length ? (
         <View style={{ gap: S.sm }}>
           <SectionTitle title={active.length ? 'Explore more home chefs' : 'Home chefs near you'}
-            sub={active.length ? 'For your next package. Swipe to see them all' : 'Weekly packages, cooked in homes near you'} />
+            sub={active.length ? 'One package at a time: to switch, cancel yours below' : 'Weekly packages, cooked in homes near you'} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={shelfW + shelfGap} decelerationRate="fast" disableIntervalMomentum
             onMomentumScrollEnd={(e) => setChefPage(Math.round(e.nativeEvent.contentOffset.x / (shelfW + shelfGap)))}
             style={{ marginHorizontal: -S.lg }} contentContainerStyle={{ paddingHorizontal: shelfPad, gap: shelfGap, paddingBottom: S.sm }}>
@@ -211,11 +211,11 @@ export default function KuttiTab() {
                 <Avatar name={sub.chef.name} photo={sub.chef.photo_url} size={44} ring />
                 <View style={{ flex: 1 }}>
                   <T v="title" numberOfLines={1}>{sub.name}</T>
-                  <T v="caption" numberOfLines={1}>{sub.chef.kitchen_name} · {rupees(sub.price)} · until {shortDate(sub.end_date)}</T>
+                  <T v="caption" numberOfLines={2}>{sub.chef.kitchen_name} · {rupees(sub.price)} · until {shortDate(sub.end_date)}</T>
                 </View>
-                <T v="caption" style={{ fontFamily: F.bodyBold, color: C.tint }}>On Home</T>
                 <Icon name="chevronRight" size={15} color={C.dis} stroke={2.4} />
               </Press>
+              <ListRow icon="pin" title="Delivery address" subtitle="Office, home… change where lunch comes" onPress={() => router.push({ pathname: '/package-address', params: { id: sub.id } })} />
               <ListRow title="Cancel package" destructive chevron={false} onPress={() => router.push({ pathname: '/package-cancel', params: { id: sub.id } })} />
             </ListSection>
           ))}

@@ -524,7 +524,7 @@ Chefs (status, rating, orders, pause/suspend), weekly payouts (preview → creat
 | Chat | Call + WhatsApp deep links (no in-app chat in this version). |
 | Free first meal | **Removed** (2 Dec 2026). |
 | Start & validity | Starts on the **next weekday after payment**; covers that chef's next **5 weekdays**; each explicit skip extends it by one weekday (max 2). |
-| Cancelling a package | **Not allowed.** Unused meals stay as credits (skip/expiry rules). Money back only when the chef can't deliver (kitchen closed, or a failed delivery the chef verifies) → **Kutti Wallet**. |
+| Cancelling a package | ~~Not allowed.~~ **Changed: customers can cancel any time, see §22.4.** Kitchen closed / verified failed delivery still → **Kutti Wallet**. |
 | Selection cutoff | Default **10:30 AM** (changed 3 Dec, §22.3), chef-editable; 8:00 AM and 9:30 AM reminders are platform settings. |
 
 ### 22.3 Same-day flow & chef controls (3 Dec 2026)
@@ -536,6 +536,23 @@ Chefs (status, rating, orders, pause/suspend), weekly payouts (preview → creat
 | Veg rule (per plan, chef's choice) | **Flexible** (default): non-veg is a maximum, veg any day. **Strict**: up to *meals − non-veg* veg and up to *non-veg* non-veg; enforced on the server when a choice is saved. Copied onto each package at purchase. |
 | Kitchen progress | Separate from the order status (the order stays *confirmed* until delivered, so credits/limits/earnings are unchanged): **Cooking → Packed → On the way**, set for all meals at once, never backwards. Customers are notified at **On the way** and **Delivered**. |
 | Capacity | Per dish: optional **daily limit** ("N left", sold out at 0, safe when two people take the last one). Per kitchen: optional **max subscribers**; when full, plans show "Full" and new purchases are refused. Paid customers are never affected. |
+
+### 22.4 Decided since (30 Nov – 4 Dec 2026) — wins over §22.1 where they differ
+| Topic | Rule |
+|---|---|
+| Plans & weeks | A chef's options are plans with the chef's own prices (pure veg, 1–5 non-veg days a week). Customers buy **1–4 weeks**: price × weeks, lunches × weeks, one shared non-veg pool, **2 skips per week**. |
+| One package at a time | A customer has at most **one active package, with any chef**. To switch chefs they cancel first. Server: a second purchase is refused (`one_package_at_a_time`); starting a purchase closes their other unpaid ones; a late payment for an older purchase while another package is active is **refunded to UPI**, not started. |
+| Cancelling a package | Allowed any time, takes effect **at once**. Today's lunch is cancelled too if the chef hasn't started it (before the chef's cutoff and no kitchen stage); otherwise today's lunch still comes. **Unused meals × (price ÷ meals)** (all of them = the full price) are refunded **to the UPI the package was paid with** (normal refund queue). Add-ons on a cancelled day are refunded as usual. Optional reason goes to the chef. Free test packages: nothing to refund. |
+| Ratings | After delivery Kutti asks "How was the food?" on Home (not within 45 min of delivery, never while choosing / cooking / on the way) and in My orders: tap-to-rate stars, post or add a note. Last 7 days; "×" = ask later (per phone). |
+| Sign-in codes | The 6-digit code is sent on **WhatsApp** (Meta WhatsApp Cloud API authentication template, ~₹0.115 + GST each) through the Supabase Send SMS hook. MSG91 SMS optional backup (needs DLT). Development sends nothing (test numbers). Google sign-in: not offered (phone OTP is needed anyway). |
+| Lunch already cooking | Once the chef sets a kitchen stage (Cooking…), the customer can't change or skip that lunch, even before the cutoff (`already_cooking`). |
+| No lunch offered | 8:30 AM nudge to a chef with subscribers and no menu. At the chef's cutoff, each subscriber who got no lunch that day (no menu, closed, paused kitchen) is told "your meal is saved" and the package runs one weekday longer (`missed_days`). |
+| Not marked delivered | Lunches still *confirmed* at **4 PM** (`settings.auto_deliver_time`) are marked delivered automatically (`delivered_auto`); the customer can report "not received" for those until **9 PM**. |
+| Meals about to expire | Reminder once per package, 2 days before the use-by date, offering to choose or cancel for a UPI refund. |
+| Delivery address | The customer can move a package to another saved address (Kutti tab); applies to lunches not chosen yet; refused outside the chef's range; the chef is told. |
+| Days off (chef) | Chef → Today → "Not cooking today?" (or Kitchen → Days off): pick today or a coming weekday + a reason. Chosen lunches are cancelled with the meal value to Kutti Wallet; unchosen days are removed and every subscriber is told at once ("your meal is saved"), then the package runs a weekday longer. Short notice (< 2 days) needs a confirmation. A coming closure can be reopened (subscribers told). Home shows "closed today" with the reason. |
+| Delete account | Profile → Delete my account (store requirement): cancels an active package with the normal UPI refund, erases name / phone / photo / addresses / messages / review text, keeps orders and payments anonymised, removes the login; the number can sign up again. Chef accounts: deleted by HomeBite on request (subscribers / payouts first). |
+| Customer tabs | **Home · Kutti · My orders · Profile.** Home = today (package card, Today card). Kutti = messages, Kutti Wallet, other chefs (shelf), package management (Cancel). |
 
 ### 22.2 How it maps onto the existing system
 - Each package day is an **order** (`order_type = 'package'`) created at 8 AM for every active subscription, so the chef's delivery run, Delivered / Problem, refunds-to-verify and verified reviews all keep working.

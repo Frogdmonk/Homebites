@@ -58,7 +58,9 @@ export default function MyOrders() {
   }, []);
   useFocusEffect(load);
 
-  const upcoming = (orders ?? []).filter((o) => today && o.date >= today && !['expired', 'cancelled'].includes(o.status));
+  // coming up = a later day, or today while it's still being chosen / cooked / paid (not today's delivered or skipped lunch)
+  const LIVE = ['awaiting_selection', 'pending_chef', 'confirmed', 'awaiting_payment'];
+  const upcoming = (orders ?? []).filter((o) => today && (o.date > today ? !['expired', 'cancelled'].includes(o.status) : o.date === today && LIVE.includes(o.status)));
   const past = (orders ?? []).filter((o) => !upcoming.includes(o));
   const list = tab === 'upcoming' ? upcoming : past;
   const lunches = (orders ?? []).filter((o) => o.status === 'delivered' || o.status === 'resolved').reduce((a, o) => a + o.order_items.reduce((b, i) => b + i.quantity, 0), 0);
@@ -79,7 +81,7 @@ export default function MyOrders() {
       {orders && orders.length > 0 ? (
         <View style={{ flexDirection: 'row', gap: S.sm }}>
           <Stat label="Coming up" value={String(upcoming.length)} />
-          <Stat label="Lunches enjoyed" value={String(lunches)} />
+          <Stat label="Enjoyed" value={String(lunches)} />
           <Stat label="Skipped" value={String(skipped)} />
         </View>
       ) : null}

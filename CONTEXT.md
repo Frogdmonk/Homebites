@@ -79,7 +79,7 @@ Full detail: `spec.md` §21, §22, §22.3 and the change log. Key points:
 - **Expo SDK 58**, `expo` pinned **exactly to `58.0.26`** (see §9), React Native 0.88, React 19.3, **Expo Router ~58** (typed routes, routes in `app/src/app`), React Compiler on.
 - Reanimated 4.7 + react-native-worklets 0.13, react-native-svg, expo-image, expo-linear-gradient, expo-location, expo-image-picker, react-native-webview (OpenStreetMap via Leaflet; no Google Maps billing).
 - **Supabase:** Postgres + RLS, security-definer RPCs with snake_case error codes, `internal` schema helpers, pg_cron `run_due_jobs()` every 5 min, Storage (`avatars`, `dishes`), Edge Functions (`create-payment`, `razorpay-webhook`, `process-refunds`, `geo`, `send-sms`).
-- **DB tests:** PGlite (Postgres in WASM) in `supabase/tests/db` (**176 checks**, no Docker).
+- **DB tests:** PGlite (Postgres in WASM) in `supabase/tests/db` (**245 checks**, no Docker).
 
 ---
 
@@ -146,7 +146,9 @@ supabase/
    12. `…012_chef_profile.sql`
    13. `20261204000013_package_cancel_status.sql` (enum value on its own)
    14. `…014_package_cancel.sql`
-   15. Dev only: `seed.sql`, then `seed-packages.sql`, then `dev-tools.sql`
+   15. `…015_one_package.sql` (one package at a time, any chef)
+   16. `…016_logic_audit.sql`, 17. `…017_missed_days_address_delete.sql`, 18. `…018_chef_closures.sql`
+   19. Dev only: `seed.sql`, then `seed-packages.sql`, then `dev-tools.sql`
 
    Then turn on Phone auth with **test numbers** (README §1.3: `919000000000…919000000009` = OTP `123456`). Deploy the Edge Functions (README).
 4. **Run:** `cd app && npx expo start --lan --port 8081`, and open it in **Expo Go**.
@@ -240,6 +242,10 @@ Note: the live dev DB has been edited by hand during testing, so some seeded cus
 15. **Tab-bar badge (Kutti tab):** keep `<NativeTabs.Trigger.Badge>` always mounted and toggle `hidden`. Mounting/unmounting it rebuilds the native tab bar mid-transition (that froze the Kutti tab). Pass text only when unread > 0, because expo-router ignores `hidden` once the badge has text. The unread count is debounced (600 ms), since marking messages read fires one realtime event per message.
 16. **Tab freeze fix lives in `app/scripts/patch-native-tabs.mjs`** (runs on `npm install` via `postinstall`). expo-router NativeTabs blocked touches on a tab until a *deferred* render marked it focused; if that render lagged or was retried ("error during concurrent rendering… recover" warning), the tab you just opened was visible but dead. The patch keeps every tab touchable (iOS hides inactive tabs natively). If an expo-router update makes the script print "pattern not found", re-check this. `src/lib/devDiagnostics.ts` prints the real `[cause]` of that React warning in the Metro log (dev only).
 17. **Never animate (transform / opacity) a whole tab page or wrap its ScrollView in an animated view.** `TabScene` is now a passthrough: its replay on every focus (incl. coming back from a pushed screen) moved the ScrollView under the iOS large title while it was tracking the scroll, and the page could stick when swiping to the top. Keep the ScrollView the direct child of the screen.
+18. **Never mutate a style object in place** (e.g. in `applyScheme`). React Native freezes style objects a screen has used (dev), and mutating one throws mid-render ("attempted to set the key … immutable" → "error during concurrent rendering"). Assign new objects (`SHADOW.e1 = {…}`, `TYPE[k] = {…}`).
+19. **One package at a time (any chef):** enforced in `internal.subscription_before_insert` (refuses `one_package_at_a_time`, closes other unpaid purchases) and `internal.activate_subscription` (a late payment while another package is active is refunded, not started). The buy screen shows Kutti's notice + "Cancel my … package".
+20. **A screen's header must keep one shape while it's open**, especially in a modal: never go from `<TopBar sub=…>` (custom two-line title) to a plain title (or a different title) on the same screen, e.g. for a "done" step. Removing the custom title from the native iOS navigation bar crashed Expo Go (cancel package → thank-you). Use one fixed `TopBar` for all states.
+21. **Sign-in codes go out on WhatsApp**, not Twilio: `supabase/functions/send-sms` is the Supabase Send SMS hook → Meta WhatsApp Cloud API (`SMS_MODE=whatsapp`, template `homebite_otp`, optional `whatsapp,msg91` SMS backup). Unset `SMS_MODE` = development, nothing sent (use test numbers). The code screen has Open WhatsApp + Paste code (expo-clipboard). Setup: README §5.
 
 ---
 

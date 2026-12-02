@@ -52,6 +52,7 @@ export type Order = {
   address_snapshot: { label?: string; formatted_address?: string; flat_floor?: string; building?: string; landmark?: string; instructions?: string };
   order_items: { id: string; dish_id: string; dish_name: string; category: 'veg' | 'non_veg'; dish_type: string; quantity: number; unit_price: number; dishes?: { photo_url: string | null } | null }[];
   kitchen_stage?: KitchenStage;
+  delivered_auto?: boolean;   // marked delivered by the 4 PM job (the chef never tapped Delivered)
   order_addons: { id: string; name: string; quantity: number; unit_price: number }[];
   refunds: { id: string; amount: number; reason: string; status: RefundStatus; created_at: string; processed_at: string | null; decision_note: string | null }[];
   checkouts: { status: string; amount: number; paid_at: string | null; payments: { id: string; status: string; amount: number; upi_app: string | null; rzp_payment_id: string | null; paid_at: string | null }[] } | null;
@@ -64,7 +65,7 @@ export type Notification = { id: string; type: string; title: string; body: stri
 export const ORDER_SELECT =
   'id, number, date, order_type, status, chef_id, checkout_id, subscription_id, selected_by, addons_total, addons_status, items_total, delivery_fee, amount, distance_m, slot_label, expires_at, created_at, ' +
   'confirmed_at, cancelled_at, delivered_at, issue_reported_at, resolved_at, cancel_reason, address_snapshot, ' +
-  'kitchen_stage, order_items(id, dish_id, dish_name, category, dish_type, quantity, unit_price, dishes(photo_url)), order_addons(id, name, quantity, unit_price), ' +
+  'kitchen_stage, delivered_auto, order_items(id, dish_id, dish_name, category, dish_type, quantity, unit_price, dishes(photo_url)), order_addons(id, name, quantity, unit_price), ' +
   'refunds(id, amount, reason, status, created_at, processed_at, decision_note), ' +
   'checkouts!orders_checkout_id_fkey(status, amount, paid_at, payments(id, status, amount, upi_app, rzp_payment_id, paid_at))';   // the order's own checkout (an add-on checkout also points back at the order)
 
@@ -167,7 +168,7 @@ export type PackageToday = {
 };
 export type Subscription = Usage & {
   id: string; name: string; price: number; meals: number; nonveg_meals: number; status: 'awaiting_payment' | 'active' | 'completed' | 'expired' | 'cancelled';
-  cancelled_at?: string | null; cancel_reason?: string | null; cancel_refund?: { amount: number; status: RefundStatus } | null;
+  cancelled_at?: string | null; cancel_reason?: string | null; address_id?: string | null; closed_today?: string | null; cancel_refund?: { amount: number; status: RefundStatus } | null;
   start_date: string; end_date: string; credits_expire_on: string; skips_used: number; max_skips: number; weeks: number; meal_value: number; window_start: string | null;
   chef: ChefCard; today: PackageToday | null;
 };
@@ -195,6 +196,9 @@ export type CancelQuote = { meals_left: number; refund: number; paid: boolean; t
 export const cancelPackageQuote = async (subId: string) => must(await supabase.rpc('cancel_package_quote', { p_sub: subId })) as CancelQuote;
 export const cancelPackage = async (subId: string, reason: string | null) =>
   must(await supabase.rpc('cancel_package', { p_sub: subId, p_reason: reason })) as { refund: number; meals_left: number; today: CancelQuote['today'] };
+export const deleteMyAccount = async () => must(await supabase.rpc('delete_my_account', { p_reason: null })) as { deleted: boolean; refund: number };
+export const packageSetAddress = async (subId: string, addressId: string) =>
+  must(await supabase.rpc('package_set_address', { p_sub: subId, p_address_id: addressId })) as { orders_moved: number };
 export const packageChefs = async (addressId: string) => ((must(await supabase.rpc('package_chefs', { p_address_id: addressId })) as PackageChef[]) ?? []);
 export const myWallet = async () => must(await supabase.rpc('my_wallet')) as Wallet;
 

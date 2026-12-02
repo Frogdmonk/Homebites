@@ -69,7 +69,7 @@ export default function SetLocation() {
       supabase.rpc('preview_location', { p_lat: lat, p_lng: lng }).then((r) => (r.error ? null : (r.data as Preview))), // the database checks again on save
     ]).then(([f, pv]) => {
       if (id !== reqId.current) return; // a newer pin position already started
-      setFound(f ?? { formatted: `Pinned location (${lat.toFixed(5)}, ${lng.toFixed(5)})`, area: '' });
+      setFound(f ?? { formatted: 'Pinned location on the map', area: '' });
       setPreview(pv);
       setMood(pv?.in_range ? 'excited' : pv ? 'sad' : 'happy');
       if (pv?.in_range) haptic.success();

@@ -28,7 +28,7 @@ export default function KuttiLab() {
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S.sm }}>
         {STATES.map((k) => (
-          <Pressable key={k} onPress={() => setState(k)} style={{ minHeight: 44, paddingHorizontal: S.md, borderRadius: R.pill, justifyContent: 'center', backgroundColor: k === state ? C.aub : C.white }}>
+          <Pressable key={k} onPress={() => setState(k)} style={{ minHeight: 44, paddingHorizontal: S.md, borderRadius: R.pill, justifyContent: 'center', backgroundColor: k === state ? C.aub : C.surface }}>
             <T style={{ fontFamily: F.bodyBold, fontSize: 14, color: k === state ? C.white : C.ink }}>{RIG.states[k].title}</T>
           </Pressable>
         ))}

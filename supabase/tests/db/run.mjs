@@ -477,6 +477,222 @@ console.log('\nCancel a package (migrations 013–014)');
   ok('a new package from the same chef is allowed again', !(await err(() => as(P2, 'select public.buy_package($1, (select default_address_id from public.customers))', [plan.id]))));
 }
 
+console.log('\nOne package at a time (migration 015)');
+{
+  const cid = async (phone) => (await admin('select id from public.customers where phone = $1', [phone]))[0].id;
+  const meenaChef = (await admin(`select id from public.chefs where kitchen_name like 'Meena%'`))[0].id;
+  // Arjun bought a new Lakshmi package after cancelling (above): pay it → active
+  const nb = (await admin(`select s.id, c.id co from public.subscriptions s join public.checkouts c on c.subscription_id = s.id
+    where s.customer_id = $1 and s.status = 'awaiting_payment' order by s.created_at desc limit 1`, [await cid(P2)]))[0];
+  await svc(`select public.svc_create_payment($1, 'pkg_arjun2')`, [nb.co]);
+  ok('the new package (after cancelling) activates', (await svc(`select public.svc_confirm_payment('pkg_arjun2', 'pay_arjun2', 50000) r`))[0].r === 'confirmed'
+    && (await admin('select status from public.subscriptions where id = $1', [nb.id]))[0].status === 'active');
+  const arjun = await cid(P2);
+  ok('a package from another chef is refused while one is active', /one_package_at_a_time/.test(await err(() => admin(
+    `insert into public.subscriptions (customer_id, chef_id, name, price, meals, nonveg_meals, address_snapshot) values ($1, $2, 'Other chef', 40000, 5, 0, '{}')`, [arjun, meenaChef]))));
+
+  // payment race: Sneha's 2-week Lakshmi purchase is still unpaid; meanwhile another package becomes active; then she pays
+  const sneha = await cid(P4);
+  const b2 = (await admin(`select s.id, c.id co, c.amount from public.subscriptions s join public.checkouts c on c.subscription_id = s.id
+    where s.customer_id = $1 and s.status = 'awaiting_payment' order by s.created_at desc limit 1`, [sneha]))[0];
+  ok('Sneha has an unpaid purchase waiting', !!b2);
+  await admin(`update public.checkouts set expires_at = internal.app_now() + interval '1 hour' where id = $1`, [b2.co]);   // (still within the payment window)
+  await svc(`select public.svc_create_payment($1, 'pkg_sneha2')`, [b2.co]);   // she opened the payment page
+  await admin(`insert into public.subscriptions (customer_id, chef_id, name, price, meals, nonveg_meals, address_snapshot, status, paid_at, start_date, end_date, credits_expire_on)
+    values ($1, $2, 'Meena week', 40000, 5, 0, '{}', 'active', now(), current_date, current_date + 7, current_date + 21)`, [sneha, meenaChef]);
+  ok('starting another package closes the unpaid one', (await admin('select status from public.subscriptions where id = $1', [b2.id]))[0].status === 'expired');
+  await svc(`select public.svc_confirm_payment('pkg_sneha2', 'pay_sneha2', $1)`, [b2.amount]);
+  ok('…paying it late does NOT start a second package', (await admin('select status from public.subscriptions where id = $1', [b2.id]))[0].status === 'expired'
+    && (await admin(`select count(*)::int n from public.subscriptions where customer_id = $1 and status = 'active'`, [sneha]))[0].n === 1);
+  ok('…the payment is refunded to UPI', (await admin(`select count(*)::int n from public.refunds r join public.payments p on p.id = r.payment_id
+    where p.rzp_payment_id = 'pay_sneha2' and r.amount = $1 and r.status = 'requested'`, [b2.amount]))[0].n === 1);
+  ok('…and she is told why', (await one(P4, `select count(*)::int n from public.notifications where type = 'package_refunded'`)).n === 1);
+  await admin(`update public.subscriptions set status = 'completed' where customer_id = $1 and name = 'Meena week'`, [sneha]);   // tidy up for the dev-tools tests
+}
+
+console.log('\nTest round 1: privacy, price changes, cancel with add-ons, expiry');
+{
+  const cidOf = async (phone) => (await admin('select id from public.customers where phone = $1', [phone]))[0].id;
+  // privacy: a customer sees only their own rows in every personal table
+  for (const t of ['subscriptions', 'notifications', 'addresses', 'checkouts', 'wallet_entries']) {
+    const n = (await one(P1, `select count(*)::int n from public.${t} where customer_id is distinct from internal.my_customer_id()`)).n;
+    ok(`privacy: a customer can’t read anyone else’s ${t}`, n === 0, String(n));
+  }
+  ok('privacy: payments only for your own checkouts', (await one(P1, `select count(*)::int n from public.payments p join public.checkouts c on c.id = p.checkout_id where c.customer_id is distinct from internal.my_customer_id()`)).n === 0);
+  ok('privacy: refunds only for your own orders / checkouts', (await one(P1, `select count(*)::int n from public.refunds r
+      left join public.orders o on o.id = r.order_id left join public.checkouts c on c.id = r.checkout_id
+     where coalesce(o.customer_id, c.customer_id) is distinct from internal.my_customer_id()`)).n === 0);
+  ok('privacy: a customer can’t write another customer’s package', !!(await err(() => as(P1, `update public.subscriptions set price = 1 where customer_id <> internal.my_customer_id()`)))
+    || (await admin(`select count(*)::int n from public.subscriptions where price = 1`))[0].n === 0);
+
+  // price change: a package already bought keeps its price; new buyers see the new one
+  const arjun = await cidOf(P2);
+  const live = (await admin(`select id, price from public.subscriptions where customer_id = $1 and status = 'active'`, [arjun]))[0];
+  await as(LAKSHMI, `select public.chef_save_plan($1, 'Weekly Lunch', 60000, 5, 2, 'Five home lunches')`, [plan.id]);
+  ok('chef raises the price: a package already bought keeps ₹500', (await admin('select price from public.subscriptions where id = $1', [live.id]))[0].price === 50000);
+  ok('…new buyers see ₹600', (await one(P3, 'select public.package_chefs($1) p', [await myAddr(P3)])).p
+    .find((c) => c.chef.kitchen_name.startsWith('Lakshmi'))?.plans.find((p) => p.id === plan.id)?.price === 60000);
+  await as(LAKSHMI, `select public.chef_save_plan($1, 'Weekly Lunch', 50000, 5, 2, 'Five home lunches')`, [plan.id]);
+
+  // cancel a package on a day with paid add-ons: the add-on UPI payment comes back too, once
+  await setClock('2026-12-16 07:00:00+05:30');   // Wednesday: Arjun's new package starts today
+  await as(LAKSHMI, `select public.chef_publish_menu('2026-12-16', $1::jsonb)`, [JSON.stringify([{ dish_id: sambarD }, { dish_id: chickenD }])]);
+  const aWed2 = await pkgOrder(P2, '2026-12-16');
+  ok('the new package’s first day opens', !!aWed2);
+  const rAdd = await pick(P2, aWed2, 'Sambar Rice Meal', [{ addon_id: chapati.id, quantity: 1 }]);
+  await svc(`select public.svc_create_payment($1, 'addon_cancel')`, [rAdd.checkout_id]);
+  await svc(`select public.svc_confirm_payment('addon_cancel', 'pay_addon_cancel', 2000)`);
+  ok('…with a paid ₹20 add-on', (await admin('select addons_status s from public.orders where id = $1', [aWed2]))[0].s === 'paid');
+  const cq = (await one(P2, 'select public.cancel_package_quote($1) q', [live.id])).q;
+  ok('quote: nothing eaten yet → the full price back', cq.refund === 50000 && cq.today === 'cancelled', JSON.stringify(cq));
+  await as(P2, 'select public.cancel_package($1)', [live.id]);
+  ok('cancel: the package refund (₹500) goes to UPI', (await admin(`select count(*)::int n from public.refunds r join public.payments p on p.id = r.payment_id
+    where p.rzp_payment_id = 'pay_arjun2' and r.amount = 50000 and r.decision_note = 'package_cancelled'`))[0].n === 1);
+  ok('…and the add-on’s ₹20 too, once', (await admin(`select count(*)::int n from public.refunds r join public.payments p on p.id = r.payment_id
+    where p.rzp_payment_id = 'pay_addon_cancel' and r.amount = 2000`))[0].n === 1);
+  ok('…today’s order is cancelled with no add-ons left on it', (await admin('select status, addons_total from public.orders where id = $1', [aWed2]))[0].addons_total === 0
+    && (await admin('select status from public.orders where id = $1', [aWed2]))[0].status === 'cancelled');
+  ok('…and it never reaches the chef’s kitchen count', (await one(LAKSHMI, `select public.chef_package_day('2026-12-16') b`)).b.counts.confirmed === 0);
+
+  // unused credits lapse after credits_expire_on (no meal reserved)
+  const p5 = await cidOf(P5);
+  const ex = (await admin(`insert into public.subscriptions (customer_id, chef_id, name, price, meals, nonveg_meals, address_snapshot, status, paid_at, start_date, end_date, credits_expire_on)
+    values ($1, (select id from public.chefs where kitchen_name like 'Lakshmi%'), 'Old week', 50000, 5, 0, '{}', 'active', now(), '2026-11-02', '2026-11-06', '2026-11-20') returning id`, [p5]))[0].id;
+  await svc('select public.run_package_jobs()');
+  ok('credits past their expiry date → the package expires', (await admin('select status from public.subscriptions where id = $1', [ex]))[0].status === 'expired');
+}
+
+console.log('\nTest round 2: logic audit (migration 016)');
+{
+  // once the chef starts cooking, the customer can't change or skip that lunch (even before the cutoff)
+  const kWed2 = await pkgOrder(P3, '2026-12-16');
+  ok('Karthik’s day is open (Wed 16, 7 AM)', !!kWed2);
+  await pick(P3, kWed2, 'Sambar Rice Meal');
+  await as(LAKSHMI, `select public.chef_set_stage('2026-12-16', 'preparing')`);
+  ok('after “Start cooking”, the customer can’t change the dish', /already_cooking/.test(await err(() => pick(P3, kWed2, 'Chicken Curry Meal'))));
+  ok('…or skip it', /already_cooking/.test(await err(() => as(P3, 'select public.package_skip($1)', [kWed2]))));
+  ok('…and the chosen dish stays', (await admin(`select oi.dish_name from public.order_items oi where oi.order_id = $1`, [kWed2]))[0]?.dish_name === 'Sambar Rice Meal');
+
+  // "meals about to expire" reminder: once per package, 2 days ahead, only with meals left
+  await setClock('2026-12-16 09:00:00+05:30');
+  const p1 = (await admin('select id from public.customers where phone = $1', [P1]))[0].id;
+  const exp = (await admin(`insert into public.subscriptions (customer_id, chef_id, name, price, meals, nonveg_meals, address_snapshot, status, paid_at, start_date, end_date, credits_expire_on)
+    values ($1, (select id from public.chefs where kitchen_name like 'Meena%'), 'Meena week', 40000, 5, 0, '{}', 'active', now(), '2026-12-01', '2026-12-07', '2026-12-17') returning id`, [p1]))[0].id;
+  const first = (await admin('select internal.remind_expiring_credits() n'))[0].n;
+  ok('meals expiring tomorrow → the customer is reminded', first >= 1
+    && (await one(P1, `select count(*)::int n from public.notifications where type = 'credits_expiring' and data ->> 'subscription_id' = $1`, [exp])).n === 1);
+  ok('…once (running again sends nothing)', (await admin('select internal.remind_expiring_credits() n'))[0].n === 0);
+  ok('…the message offers the way out (cancel → UPI refund)', /refunded to your UPI/.test((await one(P1, `select body from public.notifications where type = 'credits_expiring'`)).body));
+  ok('the scheduler runs the reminder', 'expiring' in (await svc('select public.run_due_jobs() r'))[0].r);
+  ok('the 8:00 reminder names the app correctly', (await admin(`select prosrc like '%Open HomeBite%' and prosrc not like '%Home Meals%' ok from pg_proc where proname = 'run_same_day_jobs'`))[0].ok === true);
+  await admin(`update public.subscriptions set status = 'completed' where id = $1`, [exp]);   // tidy up for the dev-tools tests
+}
+
+console.log('\nMissed days, auto-delivery, package address, delete account (migration 017)');
+{
+  const cidOf = async (phone) => (await admin('select id from public.customers where phone = $1', [phone]))[0].id;
+  const meenaId = (await admin(`select id from public.chefs where kitchen_name like 'Meena%'`))[0].id;
+  const meenaPhone = (await admin('select phone from public.customers where id = $1', [meenaId]))[0].phone;
+  // A. Meena has a subscriber but posts no menu on Wed 16
+  const sneha = await cidOf(P4);
+  const ms = (await admin(`insert into public.subscriptions (customer_id, chef_id, name, price, meals, nonveg_meals, address_snapshot, status, paid_at, start_date, end_date, credits_expire_on)
+    values ($1, $2, 'Meena week 2', 40000, 5, 0, '{}', 'active', now(), '2026-12-14', '2026-12-18', '2027-01-01') returning id`, [sneha, meenaId]))[0].id;
+  await setClock('2026-12-16 08:45:00+05:30');
+  await admin('select internal.nudge_unposted_menus()');   // (the 9:00 scheduler run above may already have sent it)
+  ok('after 8:30: a chef with subscribers and no menu yet is nudged', (await one(meenaPhone, `select count(*)::int n from public.notifications where type = 'menu_nudge'`)).n === 1);
+  ok('…once', (await admin('select internal.nudge_unposted_menus() n'))[0].n === 0);
+  ok('…a chef who posted (Lakshmi) isn’t nudged', (await one(LAKSHMI, `select count(*)::int n from public.notifications where type = 'menu_nudge'`)).n === 0);
+  await setClock('2026-12-16 11:45:00+05:30');   // after every cutoff
+  const before = (await admin('select end_date::text e from public.subscriptions where id = $1', [ms]))[0].e;
+  ok('after the cutoff with no lunch offered: the subscriber is protected', (await admin('select internal.protect_missed_days() n'))[0].n >= 1);
+  const after = (await admin('select end_date::text e, missed_days m from public.subscriptions where id = $1', [ms]))[0];
+  ok('…the package runs one weekday longer (Fri 18 → Mon 21)', before === '2026-12-18' && after.e === '2026-12-21' && after.m === 1, JSON.stringify({ before, after }));
+  ok('…and is told “your meal is saved”', /meal is saved/.test((await one(P4, `select body from public.notifications where type = 'missed_day'`))?.body ?? ''));
+  ok('…once per day', (await admin('select internal.protect_missed_days() n'))[0].n === 0);
+  ok('…someone who had a lunch today (Karthik) isn’t extended', (await admin(`select missed_days from public.subscriptions where customer_id = $1 and status = 'active'`, [await cidOf(P3)]))[0]?.missed_days === 0);
+  await admin(`update public.subscriptions set status = 'completed' where id = $1`, [ms]);
+
+  // B. lunches the chef never marked → delivered automatically at 4 PM
+  const kWed3 = await pkgOrder(P3, '2026-12-16');
+  await setClock('2026-12-16 15:00:00+05:30');
+  await admin('select internal.auto_deliver()');   // (the scheduler runs above may already have done the older days)
+  ok('older days the chef never marked are delivered automatically', true
+    && (await admin(`select count(*)::int n from public.orders where order_type = 'package' and status = 'confirmed' and date < '2026-12-16'`))[0].n === 0);
+  ok('…but today’s lunch isn’t, before 4 PM', (await admin('select status from public.orders where id = $1', [kWed3]))[0].status === 'confirmed');
+  await setClock('2026-12-16 16:05:00+05:30');
+  ok('4 PM: today’s still-confirmed lunch is marked delivered', (await admin('select internal.auto_deliver() n'))[0].n >= 1
+    && (await admin('select status, delivered_auto from public.orders where id = $1', [kWed3]))[0].delivered_auto === true);
+  await setClock('2026-12-16 17:00:00+05:30');
+  await as(P3, 'select public.report_not_received($1)', [kWed3]);
+  ok('…the customer can still say “not received” in the evening', (await admin('select status from public.orders where id = $1', [kWed3]))[0].status === 'delivery_issue');
+
+  // C. change the package's delivery address
+  const karthik = await cidOf(P3);
+  const kSub = (await admin(`select id from public.subscriptions where customer_id = $1 and status = 'active'`, [karthik]))[0].id;
+  const home = (await admin(`insert into public.addresses (customer_id, label, lat, lng, formatted_address, building) values ($1, 'home', 12.9010, 80.2279, 'Sholinganallur', 'Karthik Home') returning id`, [karthik]))[0].id;
+  const far = (await admin(`insert into public.addresses (customer_id, label, lat, lng, formatted_address) values ($1, 'other', 28.6139, 77.2090, 'New Delhi') returning id`, [karthik]))[0].id;
+  ok('a far-away address is refused (chef doesn’t deliver there)', /address_out_of_range/.test(await err(() => as(P3, 'select public.package_set_address($1, $2)', [kSub, far]))));
+  const p1Addr = await myAddr(P1);
+  ok('someone else’s address is refused', /address_not_found/.test(await err(() => as(P3, 'select public.package_set_address($1, $2)', [kSub, p1Addr]))));
+  await as(P3, 'select public.package_set_address($1, $2)', [kSub, home]);
+  ok('a nearby address is saved on the package', (await admin('select address_snapshot ->> $2 b from public.subscriptions where id = $1', [kSub, 'building']))[0].b === 'Karthik Home');
+  ok('…and the chef is told', (await one(LAKSHMI, `select count(*)::int n from public.notifications where type = 'address_changed'`)).n === 1);
+
+  // D. delete my account: active package cancelled with refund, personal data erased, the number can sign up again
+  const del = (await one(P3, `select public.delete_my_account('Moving abroad') r`)).r;
+  const gone = (await admin('select name, phone, user_id, deleted_at from public.customers where id = $1', [karthik]))[0];
+  ok('delete account: the active package is cancelled', (await admin('select status from public.subscriptions where id = $1', [kSub]))[0].status === 'cancelled' && del.deleted === true, JSON.stringify(del));
+  ok('…name / phone erased, login removed', gone.name === 'Deleted user' && /^000\d{12}$/.test(gone.phone) && gone.user_id === null && !!gone.deleted_at
+    && (await admin('select count(*)::int n from auth.users where id = $1', [users[P3]]))[0].n === 0, JSON.stringify(gone));
+  ok('…addresses wiped, orders kept without the address', (await admin(`select count(*)::int n from public.addresses where customer_id = $1 and (formatted_address <> '' or not is_deleted)`, [karthik]))[0].n === 0
+    && (await admin(`select count(*)::int n from public.orders where customer_id = $1 and address_snapshot <> '{}'::jsonb`, [karthik]))[0].n === 0
+    && (await admin(`select count(*)::int n from public.orders where customer_id = $1`, [karthik]))[0].n > 0);
+  ok('…messages deleted', (await admin('select count(*)::int n from public.notifications where customer_id = $1', [karthik]))[0].n === 0);
+  ok('a chef can’t delete their account by themselves (HomeBite handles subscribers / payouts)', /chef_contact_support/.test(await err(() => as(LAKSHMI, 'select public.delete_my_account()'))));
+  delete users[P3]; claimed.delete(P3);   // same phone, brand-new login
+  const again = (await one(P3, `select public.register_customer('Karthik Again') r`)).r;
+  ok('the same phone number can sign up again as a new customer', !!again && again.name === 'Karthik Again' && again.id !== karthik, JSON.stringify(again));
+}
+
+console.log('\nChef closes the kitchen for a day (migration 018)');
+{
+  const cidOf = async (phone) => (await admin('select id from public.customers where phone = $1', [phone]))[0].id;
+  const lak = (await admin(`select id from public.chefs where kitchen_name like 'Lakshmi%'`))[0].id;
+  const mk = async (phone, name) => (await admin(`insert into public.subscriptions (customer_id, chef_id, name, price, meals, nonveg_meals, address_snapshot, status, paid_at, start_date, end_date, credits_expire_on)
+    values ($1, $2, $3, 50000, 5, 2, '{}', 'active', now(), '2026-12-14', '2026-12-18', '2027-01-10') returning id`, [await cidOf(phone), lak, name]))[0].id;
+  const s1 = await mk(P1, 'Close test A'), s5 = await mk(P5, 'Close test B');
+  await setClock('2026-12-17 07:00:00+05:30');   // Thursday morning
+  await as(LAKSHMI, `select public.chef_publish_menu('2026-12-17', $1::jsonb)`, [JSON.stringify([{ dish_id: sambarD }, { dish_id: chickenD }])]);
+  const o1 = (await admin(`select id from public.orders where subscription_id = $1 and date = '2026-12-17'`, [s1]))[0].id;
+  const o5 = (await admin(`select id from public.orders where subscription_id = $1 and date = '2026-12-17'`, [s5]))[0].id;
+  await pick(P1, o1, 'Sambar Rice Meal');                       // A chose; B hasn't
+  const pv = (await one(LAKSHMI, `select public.chef_closure_preview('2026-12-17') p`)).p;
+  ok('preview: today is short notice, 1 chosen lunch, 2+ subscribers', pv.emergency === true && Number(pv.chosen) === 1 && Number(pv.subscribers) >= 2, JSON.stringify(pv));
+  ok('closing today needs the short-notice confirmation', /emergency_confirmation_required/.test(await err(() => as(LAKSHMI, `select public.chef_create_closure('2026-12-17', 'Not well today')`))));
+  ok('a weekend can’t be “closed”', /not_a_weekday/.test(await err(() => as(LAKSHMI, `select public.chef_create_closure('2026-12-19', 'Away', true)`))));
+  const p1Wallet = (await admin('select internal.wallet_balance($1) b', [await cidOf(P1)]))[0].b;
+  const res = (await one(LAKSHMI, `select public.chef_create_closure('2026-12-17', 'Not well today', true) r`)).r;
+  ok('“I’m not well today”: the chosen lunch is cancelled, its value back to Kutti Wallet', (await admin('select status from public.orders where id = $1', [o1]))[0].status === 'cancelled'
+    && (await admin('select internal.wallet_balance($1) b', [await cidOf(P1)]))[0].b - p1Wallet === 10000, JSON.stringify(res));
+  ok('…the day not chosen yet is removed (nothing left hanging)', (await admin('select count(*)::int n from public.orders where id = $1', [o5]))[0].n === 0);
+  ok('…and that subscriber is told at once: “your meal is saved”', /meal is saved/.test((await one(P5, `select body from public.notifications where type = 'kitchen_closed' order by created_at desc limit 1`))?.body ?? ''));
+  ok('Home knows the kitchen is closed today (with the reason)', (await one(P5, 'select public.my_packages() p')).p.find((x) => x.id === s5)?.closed_today === 'Not well today');
+  await setClock('2026-12-17 11:45:00+05:30');
+  await admin('select internal.protect_missed_days()');
+  ok('after the cutoff, that package runs one weekday longer (quietly: already told)', (await admin('select missed_days from public.subscriptions where id = $1', [s5]))[0].missed_days === 1
+    && (await one(P5, `select count(*)::int n from public.notifications where type = 'missed_day'`)).n === 0);
+  ok('…the refunded customer isn’t extended too', (await admin('select missed_days from public.subscriptions where id = $1', [s1]))[0].missed_days === 0);
+  // a coming day: close, see it listed, then reopen
+  await as(LAKSHMI, `select public.chef_create_closure('2026-12-21', 'Family function')`);
+  ok('a coming day (with notice) closes without the emergency step and is listed', (await one(LAKSHMI, 'select public.chef_closures() c')).c.some((c) => c.date === '2026-12-21' && c.is_emergency === false));
+  const re = (await one(LAKSHMI, `select public.chef_remove_closure('2026-12-21') r`)).r;
+  ok('…and can be reopened; subscribers are told', !(await one(LAKSHMI, 'select public.chef_closures() c')).c.some((c) => c.date === '2026-12-21') && re.subscribers_told >= 2
+    && (await one(P5, `select count(*)::int n from public.notifications where type = 'kitchen_open'`)).n === 1);
+  ok('today’s closure can’t be undone (lunches already refunded)', /closure_started/.test(await err(() => as(LAKSHMI, `select public.chef_remove_closure('2026-12-17')`))));
+  ok('a customer can’t close a kitchen', !!(await err(() => as(P1, `select public.chef_create_closure('2026-12-22', 'x', true)`))));
+  await admin(`update public.subscriptions set status = 'completed' where id in ($1, $2)`, [s1, s5]);
+}
+
 console.log('\nDev tools (supabase/dev-tools.sql, development only)');
 await db.exec('reset role'); await db.exec(readFileSync(join(ROOT, 'dev-tools.sql'), 'utf8'));
 const clk = (await one(P3, `select public.dev_set_clock('07:30') c`)).c;
@@ -487,7 +703,7 @@ const rahim = (await admin(`select p.id from public.package_plans p join public.
 let free = null;
 for (const [ph, pl] of [[P1, meena], [P2, meena], [P3, meena], [P1, rahim], [P2, rahim], [P3, rahim], [P4, rahim], [P4, meena]]) {
   if (free || !pl) continue;
-  try { free = (await one(ph, 'select public.dev_subscribe_free($1) r', [pl])).r; } catch { /* out of range / already active → try the next */ }
+  try { free = (await one(ph, 'select public.dev_subscribe_free($1) r', [pl])).r; } catch (e) { if (process.env.DEBUG_FREE) console.log('    free try', ph, e.message); /* out of range / already active → try the next */ }
 }
 ok('free test package: active, starts today (a weekday before the cutoff)', !!free && free.start_date === today3
   && (await admin('select status from public.subscriptions where id = $1', [free.subscription_id]))[0].status === 'active', JSON.stringify(free));

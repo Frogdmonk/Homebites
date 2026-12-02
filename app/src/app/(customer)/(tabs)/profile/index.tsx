@@ -10,7 +10,7 @@ import { Press } from '@/components/Press';
 import { TabScene } from '@/components/Motion';
 import { Screen, TopBar } from '@/components/Screen';
 import { Button, FoodMark, Segmented, T } from '@/components/ui';
-import { getAddresses, getSettings, uploadPhoto, type PublicSettings } from '@/lib/api';
+import { deleteMyAccount, getAddresses, getSettings, uploadPhoto, type PublicSettings } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useAppearance, type AppearancePref } from '@/lib/theme';
 import { ask, inform } from '@/lib/confirm';
@@ -64,6 +64,19 @@ export default function Profile() {
   const initials = (profile?.name ?? '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || '🙂';
   const since = profile?.created_at ? `${MONTHS[Number(profile.created_at.slice(5, 7)) - 1]} ${profile.created_at.slice(0, 4)}` : '';
   const phone = profile?.phone ? `+${profile.phone.slice(0, 2)} ${profile.phone.slice(2, 7)} ${profile.phone.slice(7)}` : '';
+
+  async function deleteAccount() {
+    if (!(await ask('Delete your account?',
+      'If you have a package, it is cancelled now and unused meals are refunded to your UPI. Money in Kutti Wallet can’t be paid out and is lost. Your name, number, photo, addresses and messages are erased. This can’t be undone.',
+      'Continue', 'Keep my account', true))) return;
+    if (!(await ask('Are you sure?', 'Your HomeBite account will be deleted permanently.', 'Delete account', 'Cancel', true))) return;
+    try {
+      const r = await deleteMyAccount();
+      haptic.success();
+      await inform('Account deleted', r.refund > 0 ? `Your refund is on its way to your UPI. Thank you for eating with us 💛` : 'Thank you for eating with us 💛');
+      await signOut();
+    } catch (e) { haptic.error(); inform('Couldn’t delete', friendlyError(e)); }
+  }
 
   return (
     <TabScene>
@@ -121,7 +134,7 @@ export default function Profile() {
         <ListRow icon="receipt" title="My orders" onPress={() => router.navigate('/orders' as Href)} />
         <ListRow icon="chat" title="Help & messages" onPress={() => router.navigate('/kutti' as Href)} />
         <ListRow icon="info" title="How packages work" onPress={() => inform('Weekly packages',
-          'Choose a package from one chef: how many non-veg days a week, and 1 to 4 weeks (5 weekday lunches a week). Every weekday morning your chef posts today’s menu and you get a message: pick your dish or skip by your chef’s cutoff (reminders at 8:00 and 9:30). If you don’t answer, nothing is used; your chef may call you.\n\nSkip a day and the meal stays in your package (up to 2 skips a week). Unused meals are yours until 2 weeks after the package ends. Packages can’t be cancelled.\n\nIf your chef can’t deliver, the meal’s value goes to your Kutti Wallet. Add-ons are extra: paid from Kutti Wallet first, then UPI.')} />
+          'One package at a time, from one chef: choose how many non-veg days a week and 1 to 4 weeks (5 weekday lunches a week). Every weekday morning your chef posts today’s menu: pick your dish or skip by your chef’s cutoff. If you don’t answer, nothing is used.\n\nSkip a day and the meal stays in your package (up to 2 skips a week). If your chef posts no lunch on a weekday, your package simply runs a day longer. Unused meals are yours until 2 weeks after the package ends; I remind you 2 days before.\n\nCancel any time in the Kutti tab: unused meals are refunded to the UPI you paid with. If your chef can’t deliver, the meal’s value goes to your Kutti Wallet. Add-ons are extra: paid from Kutti Wallet first, then UPI.')} />
         {__DEV__ ? <ListRow icon="star" iconBg={C.tur100} iconTint={C.ink} title="Kutti lab" subtitle="Development only" onPress={() => router.push('/kutti-lab')} /> : null}
         {__DEV__ ? <ListRow icon="clock" iconBg={C.tur100} iconTint={C.ink} title="Test clock" subtitle="Development only · try the daily flow any day" onPress={() => router.push('/dev-clock' as Href)} /> : null}
       </ListSection>
@@ -129,6 +142,11 @@ export default function Profile() {
       <ListSection>
         <ListRow title="Sign out" destructive chevron={false}
           onPress={async () => { if (await ask('Sign out of HomeBite?', 'You can sign in again any time with your phone number.', 'Sign out', 'Cancel', true)) signOut(); }} />
+      </ListSection>
+
+      {/* Delete account (App Store / Play Store requirement): an active package is cancelled first with the normal refund */}
+      <ListSection footer="Deletes your name, phone number, photo, addresses and messages. Past orders and payments are kept without your details, for our accounts.">
+        <ListRow title="Delete my account" destructive chevron={false} onPress={deleteAccount} />
       </ListSection>
 
       <View style={{ alignItems: 'center', gap: 2, paddingBottom: S.lg }}>

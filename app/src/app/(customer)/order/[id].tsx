@@ -22,7 +22,7 @@ import { useAuth } from '@/lib/auth';
 import { ask } from '@/lib/confirm';
 import { haptic } from '@/lib/haptics';
 import { friendlyError } from '@/lib/errors';
-import { clock12, dayName, rupees, shortDate } from '@/lib/format';
+import { clock12, dayName, rupees, shortDate, placeName } from '@/lib/format';
 import { reviewQueue } from '@/lib/reviews';
 import { supabase } from '@/lib/supabase';
 import { C, CONT, F, R, S, SHADOW, GRAD, HERO_EDGE } from '@/theme/tokens';
@@ -160,7 +160,7 @@ export default function OrderReceipt() {
       </ListSection>
 
       <ListSection header="Delivery">
-        <ListRow icon="pin" title={label || 'Address'} subtitle={[a.flat_floor, a.building, a.formatted_address].filter(Boolean).join(', ')} />
+        <ListRow icon="pin" title={label || 'Address'} subtitle={[a.flat_floor, a.building, placeName(a.formatted_address)].filter(Boolean).join(', ')} />
         {a.landmark ? <ListRow icon="info" title="Landmark" subtitle={a.landmark} /> : null}
         {a.instructions ? <ListRow icon="chat" title="Note for the chef" subtitle={a.instructions} /> : null}
         <ListRow icon="clock" title={dayName(order.date)} value={order.slot_label ?? ''} />
@@ -273,7 +273,8 @@ function PackageDayView({ order, settings, onChange }: { order: Order; settings:
   const asks = reviewQueue([order], settings.today, { maxDays: 60 });
   const isToday = order.date === settings.today;
   const canChange = isToday && ['awaiting_selection', 'pending_chef', 'confirmed', 'skipped'].includes(order.status) && !order.kitchen_stage;
-  const canReport = order.status === 'delivered' && isToday && istHHMM(settings.server_now) < settings.feedback_time.slice(0, 5);
+  // (a lunch auto-marked delivered at 4 PM can be reported until 9 PM)
+  const canReport = order.status === 'delivered' && isToday && istHHMM(settings.server_now) < (order.delivered_auto ? '21:00' : settings.feedback_time.slice(0, 5));
   const tracked = ['confirmed', 'delivered', 'resolved', 'delivery_issue'].includes(order.status);
   const st = statusOf(order);
   const a = order.address_snapshot;
@@ -327,7 +328,7 @@ function PackageDayView({ order, settings, onChange }: { order: Order; settings:
         <View style={[{ backgroundColor: C.surface, borderRadius: R.xl, padding: S.lg, gap: S.md }, CONT, SHADOW.e1]}>
           <T v="caption" style={{ fontFamily: F.bodyBold }} numberOfLines={1}>FROM {order.chef?.kitchen_name?.toUpperCase() ?? 'THE KITCHEN'} TO YOU</T>
           <StageTracker status={order.status} stage={order.kitchen_stage ?? null} />
-          {order.delivered_at ? <T v="caption">Delivered at {istTime(order.delivered_at)}</T> : null}
+          {order.delivered_at ? <T v="caption">{order.delivered_auto ? `Marked delivered automatically at ${istTime(order.delivered_at)}. Didn’t get it? Tell us by 9 PM.` : `Delivered at ${istTime(order.delivered_at)}`}</T> : null}
         </View>
       ) : null}
 
@@ -367,7 +368,7 @@ function PackageDayView({ order, settings, onChange }: { order: Order; settings:
       ) : null}
 
       <ListSection header="Delivery">
-        <ListRow icon="pin" title={label} subtitle={[a.flat_floor, a.building, a.formatted_address].filter(Boolean).join(', ')} />
+        <ListRow icon="pin" title={label} subtitle={[a.flat_floor, a.building, placeName(a.formatted_address)].filter(Boolean).join(', ')} />
         {a.instructions ? <ListRow icon="chat" title="Note for the chef" subtitle={a.instructions} /> : null}
         {order.slot_label ? <ListRow icon="clock" title="Delivery time" value={order.slot_label} /> : null}
       </ListSection>

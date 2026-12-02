@@ -43,6 +43,12 @@ const MESSAGES: Record<string, string> = {
   menu_empty: 'Switch on at least one dish.',
   dish_not_found: 'That dish isn’t in your library any more.',
   date_in_past: 'That date has passed.',
+  already_closed: 'Your kitchen is already closed that day.',
+  emergency_confirmation_required: 'That’s short notice: please confirm closing.',
+  not_a_weekday: 'Lunch is only on weekdays, so there’s nothing to close that day.',
+  reason_required: 'Add a short reason for your subscribers.',
+  closure_started: 'Today’s closure can’t be undone: today’s lunches were already cancelled and refunded.',
+  not_closed: 'Your kitchen isn’t closed that day.',
   not_a_service_day: 'Lunch runs Monday to Friday.',
   bad_price: 'Please add a price.',
   bad_dish_type: 'Pick chicken, fish or egg for a non-veg dish.',
@@ -51,6 +57,9 @@ const MESSAGES: Record<string, string> = {
   bad_refund_amount: 'That refund amount isn’t possible.',
   plan_not_found: 'That package isn’t available any more.',
   package_already_active: 'You already have an active package with this chef.',
+  chef_contact_support: 'Chef accounts are deleted by HomeBite. Please message us on WhatsApp.',
+  already_cooking: 'Your chef has already started cooking this lunch, so it can’t be changed or skipped now.',
+  one_package_at_a_time: 'You can have one package at a time. Cancel your current package to switch chefs.',
   package_not_found: 'We couldn’t find that package.',
   package_not_active: 'This package isn’t active.',
   cannot_change: 'This day can’t be changed any more.',
@@ -78,7 +87,7 @@ export function friendlyError(e: unknown): string {
   const authCode = (e as { code?: string })?.code;
   if (authCode === 'phone_provider_disabled' || /Unsupported phone provider/i.test(raw))
     return 'Phone sign-in is turned off in Supabase (Authentication → Sign In / Providers → Phone).';
-  if (authCode === 'sms_send_failed') return 'We couldn\'t send the SMS. Please try again in a minute.';
+  if (authCode === 'sms_send_failed') return 'We couldn’t send your code. Please try again in a minute.';
   if (/network|fetch|timed out/i.test(raw)) return 'No internet connection. Check your network and try again.';
   if (/Token has expired|invalid.*otp|otp.*invalid/i.test(raw)) return 'That code isn\'t right or has expired. Try again.';
   if (/rate limit|too many/i.test(raw)) return 'Too many tries. Please wait a minute and try again.';

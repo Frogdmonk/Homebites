@@ -63,7 +63,7 @@ export const GRAD: { hero: [string, string, string]; past: [string, string] } = 
   past: ['#8A8290', '#615A66'],
 };
 /** A 1 px inner highlight that gives dark hero cards a polished "glass" edge. */
-export const HERO_EDGE = { borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.08)' };
+export const HERO_EDGE = { borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.09)' } as const;   // same in light and dark (never mutated)
 
 // Fonts (loaded in src/app/_layout.tsx). Fraunces = food & big moments · Jakarta = UI · Baloo 2 = Kutti speaking.
 export const F = {
@@ -148,8 +148,9 @@ export function applyScheme(scheme: Scheme) {
   Object.assign(C, dark ? DARK : LIGHT);
   GRAD.hero = dark ? ['#5A2D53', '#43213F', '#241024'] : ['#62335B', '#4A2545', '#2C1229'];
   GRAD.past = dark ? ['#4A4250', '#352E3A'] : ['#8A8290', '#615A66'];
-  HERO_EDGE.borderColor = dark ? 'rgba(255, 255, 255, 0.10)' : 'rgba(255, 255, 255, 0.08)';
+  // Style objects that screens have already used are frozen by React Native (dev): never change them in place
+  // ("attempted to set the key … on an object that is meant to be immutable" broke rendering). Put new objects in.
   const sh = dark ? SHADOW_DARK : SHADOW_LIGHT;
-  SHADOW.e1.boxShadow = sh.e1; SHADOW.e2.boxShadow = sh.e2; SHADOW.e3.boxShadow = sh.e3;
-  (Object.keys(TYPE) as TypeVariant[]).forEach((k) => { TYPE[k].color = C[TYPE_ROLE[k]]; });
+  SHADOW.e1 = { boxShadow: sh.e1 }; SHADOW.e2 = { boxShadow: sh.e2 }; SHADOW.e3 = { boxShadow: sh.e3 };
+  (Object.keys(TYPE) as TypeVariant[]).forEach((k) => { (TYPE as Record<TypeVariant, object>)[k] = { ...TYPE[k], color: C[TYPE_ROLE[k]] }; });
 }

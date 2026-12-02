@@ -42,3 +42,9 @@ export function clock12(t: string | null | undefined): string {
   const hh = h % 12 || 12, ap = h < 12 ? 'AM' : 'PM';
   return m ? `${hh}:${String(m).padStart(2, '0')} ${ap}` : `${hh} ${ap}`;
 }
+
+/** An address line for people: a pin saved without a street name ("Pinned location (13.08, 77.63)") reads "Pinned on the map". */
+export function placeName(formatted: string | null | undefined): string {
+  if (!formatted) return '';
+  return /^Pinned location(\s*\(|\s+on the map|$)/.test(formatted) ? 'Pinned on the map' : formatted;
+}

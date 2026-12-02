@@ -14,6 +14,7 @@ import { useAuth } from '@/lib/auth';
 import { useCart } from '@/lib/cart';
 import { ask } from '@/lib/confirm';
 import { friendlyError } from '@/lib/errors';
+import { placeName } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import { C, CONT, S } from '@/theme/tokens';
 
@@ -54,7 +55,7 @@ export default function Addresses() {
   }
 
   async function remove(a: Address) {
-    if (!(await ask('Delete this address?', [a.building, a.formatted_address].filter(Boolean).join(', '), 'Delete', 'Keep', true))) return;
+    if (!(await ask('Delete this address?', [a.building, placeName(a.formatted_address)].filter(Boolean).join(', '), 'Delete', 'Keep', true))) return;
     const { error: e } = await supabase.rpc('delete_address', { p_address_id: a.id });
     if (e) { setError(friendlyError(e)); return; }
     if (cart.addressId === a.id) cart.setAddressId(null);
@@ -76,7 +77,7 @@ export default function Addresses() {
             const on = a.id === selected;
             return (
               <Press key={a.id} onPress={() => choose(a)} disabled={!a.in_range || !!busyId} scaleTo={0.99} accessibilityRole="radio" accessibilityState={{ selected: on, disabled: !a.in_range }}
-                style={{ flexDirection: 'row', gap: S.md, paddingLeft: S.lg, paddingRight: S.sm, paddingVertical: S.md, backgroundColor: on ? C.aub50 : C.white }}>
+                style={{ flexDirection: 'row', gap: S.md, paddingLeft: S.lg, paddingRight: S.sm, paddingVertical: S.md, backgroundColor: on ? C.aub50 : C.surface }}>
                 <View style={[{ width: 36, height: 36, borderRadius: 10, backgroundColor: a.in_range ? C.aub100 : C.bad100, alignItems: 'center', justifyContent: 'center', marginTop: 2 }, CONT]}>
                   <Icon name={ICON[a.label]} color={a.in_range ? C.tint : C.bad} size={19} />
                 </View>
@@ -85,7 +86,7 @@ export default function Addresses() {
                     <T v="title">{NAME[a.label]}</T>
                     {busyId === a.id ? <ActivityIndicator color={C.tint} size="small" /> : on ? <Icon name="check" size={16} color={C.tint} stroke={2.8} /> : null}
                   </View>
-                  <T v="caption" numberOfLines={3} style={{ fontSize: 14, lineHeight: 19 }}>{[a.flat_floor, a.building, a.formatted_address].filter(Boolean).join(', ')}</T>
+                  <T v="caption" numberOfLines={3} style={{ fontSize: 14, lineHeight: 19 }}>{[a.flat_floor, a.building, placeName(a.formatted_address)].filter(Boolean).join(', ')}</T>
                   {a.landmark ? <T v="caption">Landmark: {a.landmark}</T> : null}
                   <View style={{ marginTop: 2 }}>
                     {a.in_range

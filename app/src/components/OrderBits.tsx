@@ -57,10 +57,11 @@ export function OrderCard({ order, onPress, highlight }: { order: Order; onPress
   const title = itemsLine(order) || EMPTY_TITLE[order.status] || st.label;
   const amount = order.order_type === 'package' ? (order.addons_total ? `+${rupees(order.addons_total)}` : '') : order.amount ? rupees(order.amount) : 'Free';
   return (
-    <Press onPress={onPress} scaleTo={0.985} accessibilityRole="button" accessibilityLabel={`${title}, ${shortDate(order.date)}, ${st.label}`}
-      style={[{ backgroundColor: C.surface, borderRadius: R.lg, padding: S.md, gap: S.md }, CONT, highlight ? SHADOW.e2 : SHADOW.e1,
-        highlight ? { borderWidth: 2, borderColor: C.tur } : null]}>
-      <View style={{ flexDirection: 'row', gap: S.md, alignItems: 'center' }}>
+    <View style={[{ backgroundColor: C.surface, borderRadius: R.lg, padding: S.md, gap: S.md }, CONT, highlight ? SHADOW.e2 : SHADOW.e1,
+      highlight ? { borderWidth: 2, borderColor: C.tur } : null]}>
+      {/* (the card is not one big button: the Rate pill below is its own button, and buttons can't be nested) */}
+      <Press onPress={onPress} scaleTo={0.985} accessibilityRole="button" accessibilityLabel={`${title}, ${shortDate(order.date)}, ${st.label}`}
+        style={{ flexDirection: 'row', gap: S.md, alignItems: 'center' }}>
         <View style={[{ width: 54, height: 66, borderRadius: 14, backgroundColor: tile, alignItems: 'center', justifyContent: 'center' }, CONT]}>
           <T style={{ fontFamily: F.bodyXBold, fontSize: 11, letterSpacing: 1, color: tileInk, opacity: 0.85 }}>{wd}</T>
           <T style={{ fontFamily: F.display, fontSize: 26, lineHeight: 30, color: tileInk }}>{d}</T>
@@ -80,17 +81,18 @@ export function OrderCard({ order, onPress, highlight }: { order: Order; onPress
             <KuttiFace state={EMPTY_MOOD[order.status] ?? 'thinking'} size={48} ring={false} bg={C.fill} />
           </View>
         )}
-      </View>
+      </Press>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.sm }}>
-        <Chip label={st.label} tone={st.tone} />
+        <Press onPress={onPress} scaleTo={0.97} accessible={false} importantForAccessibility="no-hide-descendants"><Chip label={st.label} tone={st.tone} /></Press>
         <RatedOrAsk order={order} />
-        <View style={{ marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Press onPress={onPress} scaleTo={0.97} accessible={false} importantForAccessibility="no-hide-descendants"
+          style={{ flex: 1, minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
           {amount ? <T style={{ fontFamily: F.bodyBold, fontSize: 15, color: past ? C.muted : C.tint }}>{amount}</T> : null}
           <Icon name="chevronRight" size={15} color={C.dis} stroke={2.4} />
-        </View>
+        </Press>
       </View>
       {refund ? <T v="caption" color={refundLine(refund).tone === 'ok' ? C.ok : refundLine(refund).tone === 'warn' ? C.warn : C.muted}>{refundLine(refund).text}</T> : null}
-    </Press>
+    </View>
   );
 }
 

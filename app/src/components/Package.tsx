@@ -224,6 +224,19 @@ export function TodayHero({ sub, msLeft, day, kuttiPick, onSkip }: { sub: Subscr
   const chef = sub.chef.name.split(' ')[0];
   const open = (id: string, pick?: string) => router.push({ pathname: '/today/[id]', params: pick ? { id, pick } : { id } });
 
+  // kitchen closed today (chef is sick, festival…): the meal is saved
+  if (!t && sub.closed_today) {
+    return (
+      <View style={[{ backgroundColor: C.surface, borderRadius: R.xl, padding: S.lg, flexDirection: 'row', gap: S.md, alignItems: 'center' }, CONT, SHADOW.e2]}>
+        <StatusIcon icon="close" tone="muted" />
+        <View style={{ flex: 1, gap: 2 }}>
+          <T v="title">{sub.chef.kitchen_name} is closed today</T>
+          <T v="caption">{sub.closed_today}. Your meal is saved: your package runs one weekday longer 💛</T>
+        </View>
+      </View>
+    );
+  }
+
   // menu not posted yet
   if (!t) {
     return (

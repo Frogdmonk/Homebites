@@ -23,7 +23,7 @@ import { useAuth, type Profile } from '@/lib/auth';
 import { ask } from '@/lib/confirm';
 import { useCurtain } from '@/lib/curtain';
 import { friendlyError } from '@/lib/errors';
-import { greeting, rupees } from '@/lib/format';
+import { greeting, rupees, placeName } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { onboarding } from '@/lib/onboarding';
 import { reviewQueue } from '@/lib/reviews';
@@ -87,6 +87,7 @@ function hostFor(o: { first: string; sub: Subscription | null; day: PackageDay |
   const dish = t?.dish?.name;
   const pickName = o.day?.items.find((i) => i.id === o.pick)?.dish.name;
   if (o.weekend) return { mood: 'winking', line: `It’s the weekend, ${o.first}! See you Monday for more home food 🌴`, extras: tips };
+  if (!t && o.sub.closed_today) return { mood: 'sad', line: `${chef}’s kitchen is closed today (${o.sub.closed_today.toLowerCase()}). Your meal is saved 💛`, extras: tips };
   if (!t) return o.sub.remaining > 0
     ? { mood: 'thinking', line: `${chef} is planning today’s menu… I’ll shout the moment it’s ready 👀`, extras: tips }
     : { mood: 'celebration', line: `All ${o.sub.meals} meals booked or enjoyed. What a week, ${o.first}! 🎉`, extras: tips };
@@ -187,7 +188,7 @@ export default function Home() {
           {address ? (
             <>
               <T v="title" style={{ fontSize: 15 }} numberOfLines={1}>Deliver to {LABEL[address.label]}</T>
-              <T v="caption" numberOfLines={1}>{[address.building, address.formatted_address].filter(Boolean).join(', ')}</T>
+              <T v="caption" numberOfLines={1}>{[address.building, placeName(address.formatted_address)].filter(Boolean).join(', ')}</T>
             </>
           ) : <T v="title" color={C.tint}>Set your delivery location</T>}
         </View>

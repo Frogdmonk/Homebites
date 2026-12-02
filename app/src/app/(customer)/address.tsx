@@ -60,7 +60,8 @@ export default function AddressDetails() {
     await refreshProfile();
     setBusy(false);
     const ret = p.ret === 'addresses' ? '/addresses' : '/home';
-    const leave = () => { if (router.canDismiss()) router.dismissTo(ret); else router.replace(ret); };
+    // ret=back: return to the screen that opened the map (e.g. the package's address picker): close map + this form
+    const leave = () => { if (p.ret === 'back' && router.canDismiss()) router.dismiss(2); else if (router.canDismiss()) router.dismissTo(ret); else router.replace(ret); };
     if (p.first) {
       // end of first-time setup: a little celebration
       const name = profile?.nickname || profile?.name?.split(' ')[0] || '';
@@ -98,7 +99,7 @@ export default function AddressDetails() {
             return (
               <Pressable key={l.value} onPress={() => setLabel(l.value)} accessibilityRole="radio" accessibilityState={{ selected: on }}
                 style={{ flex: 1, minHeight: 52, borderRadius: R.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-                  backgroundColor: on ? C.aub100 : C.white, borderWidth: on ? 2.5 : 1.5, borderColor: on ? C.tint : C.line }}>
+                  backgroundColor: on ? C.aub100 : C.surface, borderWidth: on ? 2.5 : 1.5, borderColor: on ? C.tint : C.line }}>
                 <Icon name={l.icon} size={18} color={C.tint} />
                 <T v="bodyStrong" color={on ? C.tint : C.ink}>{l.label}</T>
               </Pressable>

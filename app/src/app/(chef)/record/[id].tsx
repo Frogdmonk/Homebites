@@ -90,7 +90,7 @@ export default function RecordChoice() {
               <Fragment key={it.id}>
                 {i > 0 ? <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: C.separator, marginLeft: 76 }} /> : null}
                 <Press onPress={() => { haptic.select(); setPick(it.id); }} disabled={off} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: off }}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: S.md, padding: S.md, paddingHorizontal: S.lg, opacity: off ? 0.5 : 1, backgroundColor: on ? C.aub100 : C.white }}>
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: S.md, padding: S.md, paddingHorizontal: S.lg, opacity: off ? 0.5 : 1, backgroundColor: on ? C.aub100 : C.surface }}>
                   <DishImage photo={it.dish.photo_url} category={it.dish.category} height={48} radius={12} style={{ width: 48 }} />
                   <View style={{ flex: 1, gap: 2 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><FoodMark kind={it.dish.category} size={12} /><T v="title" numberOfLines={2} style={{ flex: 1, fontSize: 16 }}>{it.dish.name}</T></View>
@@ -105,7 +105,7 @@ export default function RecordChoice() {
           })}
           <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: C.separator }} />
           <Press onPress={() => { haptic.select(); setPick(SKIP); }} accessibilityRole="radio" accessibilityState={{ checked: pick === SKIP }}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: S.md, padding: S.md, paddingHorizontal: S.lg, minHeight: 64, backgroundColor: pick === SKIP ? C.aub100 : C.white }}>
+            style={{ flexDirection: 'row', alignItems: 'center', gap: S.md, padding: S.md, paddingHorizontal: S.lg, minHeight: 64, backgroundColor: pick === SKIP ? C.aub100 : C.surface }}>
             <View style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: C.fill, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={20} color={C.muted} stroke={2.4} /></View>
             <View style={{ flex: 1 }}>
               <T v="title" style={{ fontSize: 16 }}>Skip today</T>

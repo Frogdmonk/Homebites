@@ -62,7 +62,7 @@ export default function ChefToday() {
     : filter === 'pending' ? ['awaiting_selection', 'pending_chef', 'unconfirmed'].includes(c.status)
     : DONE.includes(c.status));
   const bySlot = new Map<string, Run[]>();
-  for (const r of data?.run ?? []) { const k = r.slot_label ?? 'No slot'; bySlot.set(k, [...(bySlot.get(k) ?? []), r]); }
+  for (const r of data?.run ?? []) { const k = r.slot_label ?? ''; bySlot.set(k, [...(bySlot.get(k) ?? []), r]); }
 
   async function act(r: Run, kind: 'delivered' | 'problem' | 'refund' | 'norefund') {
     const pkg = r.order_type === 'package';
@@ -136,7 +136,11 @@ export default function ChefToday() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.md }}>
           <View style={{ flex: 1, gap: 2 }}>
             <T v="caption" color={C.creamOnAub} style={{ fontFamily: F.bodyBold }}>{data ? shortDate(data.date) : '…'}</T>
-            <T style={{ fontFamily: F.display, fontSize: 40, lineHeight: 46, color: C.white }}>{b?.counts.confirmed ?? 0} <T style={{ fontFamily: F.display, fontSize: 20, color: C.creamOnAub }}>{b?.counts.confirmed === 1 ? 'meal to cook' : 'meals to cook'}</T></T>
+            {b && b.counts.confirmed > 0 && b.counts.to_start + b.counts.preparing + b.counts.prepared + b.counts.out_for_delivery === 0 ? (
+              <T style={{ fontFamily: F.display, fontSize: 28, lineHeight: 34, color: C.white }}>All {b.counts.confirmed} delivered 🎉</T>
+            ) : (
+              <T style={{ fontFamily: F.display, fontSize: 40, lineHeight: 46, color: C.white }}>{b?.counts.confirmed ?? 0} <T style={{ fontFamily: F.display, fontSize: 20, color: C.creamOnAub }}>{b?.counts.confirmed === 1 ? 'lunch today' : 'lunches today'}</T></T>
+            )}
             <T v="callout" color={C.creamOnAub}>{b?.active_subscribers ?? 0} active {b?.active_subscribers === 1 ? 'subscriber' : 'subscribers'}{b ? (open ? ` · choices close ${ist(b.cutoff_at)}` : ' · choices closed') : ''}</T>
           </View>
           <KuttiFace state={needs.length ? 'thinking' : b?.counts.confirmed ? 'cooking' : 'happy'} size={64} live />
@@ -152,7 +156,7 @@ export default function ChefToday() {
           <Tile label="Skipped" value={b.counts.skipped} />
           <Tile label="Not chosen" value={b.counts.pending + b.counts.unconfirmed} warn={b.counts.pending + b.counts.unconfirmed > 0} />
           <Tile label="Needs a call" value={needs.length} warn={needs.length > 0} />
-          <Tile label="Add-on orders" value={b.counts.addon_orders} />
+          <Tile label="Add-ons" value={b.counts.addon_orders} />
         </View>
       ) : null}
 
@@ -160,6 +164,7 @@ export default function ChefToday() {
 
       <ListSection>
         <ListRow icon="user" title="Subscribers & non-veg this week" subtitle="Meals left, non-veg used, skips" onPress={() => router.push('/subscribers')} />
+        <ListRow icon="close" title="Not cooking today?" subtitle="Sick, festival, family function: close for a day" onPress={() => router.push('/closures')} />
       </ListSection>
 
       {/* empty day */}
@@ -230,7 +235,7 @@ export default function ChefToday() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: S.sm, paddingHorizontal: 2 }}>
             {([['all', 'All'], ['veg', 'Veg'], ['non_veg', 'Non-veg'], ['pending', 'Not chosen'], ['skipped', 'Skipped'], ['done', 'Delivered']] as [Filter, string][]).map(([k, l]) => (
               <Press key={k} onPress={() => { haptic.select(); setFilter(k); }} accessibilityRole="button" accessibilityState={{ selected: filter === k }}
-                style={[{ minHeight: 36, paddingHorizontal: 14, borderRadius: R.pill, justifyContent: 'center', backgroundColor: filter === k ? C.aub : C.white }, CONT, filter === k ? null : SHADOW.e1]}>
+                style={[{ minHeight: 36, paddingHorizontal: 14, borderRadius: R.pill, justifyContent: 'center', backgroundColor: filter === k ? C.aub : C.surface }, CONT, filter === k ? null : SHADOW.e1]}>
                 <T style={{ fontFamily: F.bodyBold, fontSize: 14, color: filter === k ? C.white : C.ink }}>{l}</T>
               </Press>
             ))}
@@ -252,7 +257,7 @@ export default function ChefToday() {
                         {c.addons.length ? ` + ${c.addons.map((a) => `${a.quantity}× ${a.name}`).join(', ')}` : ''}
                       </T>
                     </View>
-                    <T v="caption" style={{ fontSize: 12 }}>{c.usage.remaining} of {c.meals} left · NV {c.usage.nv_used + c.usage.nv_reserved}/{c.nonveg_meals}{c.selected_by === 'chef' ? ' · recorded by you' : ''}</T>
+                    <T v="caption" style={{ fontSize: 12 }}>{c.usage.remaining} of {c.meals} left{c.nonveg_meals ? ` · non-veg ${c.usage.nv_used + c.usage.nv_reserved}/${c.nonveg_meals}` : ' · veg'}{c.selected_by === 'chef' ? ' · recorded by you' : ''}</T>
                   </View>
                   <Chip label={label(c)} tone={tone(c)} />
                 </Press>
@@ -271,7 +276,7 @@ export default function ChefToday() {
         const total = kitchen && pending.length ? routeLength(kitchen, pending) : 0;
         return (
           <View key={slot} style={{ gap: 6 }}>
-            <T v="caption" style={{ marginLeft: S.lg, fontFamily: F.bodyBold }}>Deliver {slot} · {rows.length} {rows.length === 1 ? 'order' : 'orders'}</T>
+            <T v="caption" style={{ marginLeft: S.lg, fontFamily: F.bodyBold }}>{slot ? `Deliver ${slot}` : 'Deliveries'} · {rows.length} {rows.length === 1 ? 'order' : 'orders'}</T>
             {pending.length > 0 ? (
               <View style={[{ backgroundColor: C.aub, borderRadius: R.lg, padding: S.lg, gap: S.md }, CONT, SHADOW.e2]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.md }}>
@@ -311,7 +316,7 @@ export default function ChefToday() {
                       tone={r.status === 'delivered' ? 'ok' : r.status === 'delivery_issue' ? 'warn' : 'calm'} />
                   </View>
                   <T v="callout">{r.items}</T>
-                  <T v="caption" numberOfLines={2}>{[r.address.flat_floor, r.address.building, r.address.formatted_address].filter(Boolean).join(', ')}</T>
+                  <T v="caption" numberOfLines={2}>{[r.address.flat_floor, r.address.building, /^Pinned location \(/.test(r.address.formatted_address ?? '') ? 'Pinned on the map · tap Navigate' : r.address.formatted_address].filter(Boolean).join(', ')}</T>
                   {prev ? <T v="caption" style={{ fontFamily: F.bodyBold }}>{n === 1 ? 'From your kitchen' : `From stop ${(n ?? 1) - 1}`}: {km(metres(prev, r))}</T> : null}
                   {r.address.instructions ? <T v="caption" color={C.tint}>“{r.address.instructions}”</T> : null}
                   <View style={{ flexDirection: 'row', gap: S.sm, flexWrap: 'wrap', marginTop: 2 }}>
@@ -369,7 +374,7 @@ function Progress({ b, busy, onStage }: { b: Board; busy: string | null; onStage
         {[['To start', c.to_start], ['Cooking', c.preparing], ['Packed', c.prepared], ['On the way', c.out_for_delivery], ['Delivered', c.delivered]].map(([l, n]) => (
           <View key={l as string} style={{ flex: 1, alignItems: 'center', gap: 2 }} accessible accessibilityLabel={`${l}: ${n}`}>
             <T style={{ fontFamily: F.display, fontSize: 20, lineHeight: 25, color: (n as number) ? C.ink : C.dis }}>{n as number}</T>
-            <T v="caption" numberOfLines={1} style={{ fontSize: 11 }}>{l as string}</T>
+            <T v="caption" numberOfLines={2} center style={{ fontSize: 11, lineHeight: 13 }}>{l as string}</T>
           </View>
         ))}
       </View>
@@ -378,14 +383,16 @@ function Progress({ b, busy, onStage }: { b: Board; busy: string | null; onStage
           style={[{ minHeight: 48, borderRadius: R.pill, backgroundColor: C.aub, alignItems: 'center', justifyContent: 'center' }, CONT]}>
           <T style={{ fontFamily: F.bodyBold, fontSize: 16, color: C.white }}>{busy === 'stage-' + next.key ? '…' : `${next.label} · ${next.n} ${next.n === 1 ? 'meal' : 'meals'}`}</T>
         </Press>
-      ) : <T v="caption">All lunches are out. Mark each one Delivered below. 🛵</T>}
+      ) : c.out_for_delivery > 0
+        ? <T v="caption">All lunches are out. Mark each one Delivered below. 🛵</T>
+        : <T v="caption">Every lunch is delivered. Great work today! 🎉</T>}
     </View>
   );
 }
 
 function Tile({ label: l, value, mark, warn }: { label: string; value: number; mark?: 'veg' | 'non_veg'; warn?: boolean }) {
   return (
-    <View style={[{ width: '31.6%', flexGrow: 1, backgroundColor: warn ? C.warn100 : C.white, borderRadius: R.md, padding: S.md, gap: 2 }, CONT, warn ? null : SHADOW.e1]}
+    <View style={[{ width: '31.6%', flexGrow: 1, backgroundColor: warn ? C.warn100 : C.surface, borderRadius: R.md, padding: S.md, gap: 2 }, CONT, warn ? null : SHADOW.e1]}
       accessible accessibilityLabel={`${l}: ${value}`}>
       <T style={{ fontFamily: F.display, fontSize: 26, lineHeight: 31, color: warn ? C.warn : C.ink }}>{value}</T>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>

@@ -92,3 +92,13 @@ export async function lastMenu(chefId: string, before: string): Promise<{ date: 
   const date = rows[0].menu_date;
   return { date, items: rows.filter((r) => r.menu_date === date).map((r) => ({ dish_id: r.dish_id, is_special: r.is_special })) };
 }
+
+// Days off: close the kitchen for a date (sick today, festival, family function) and reopen a coming one (migration 018).
+export type ClosurePreview = { date: string; emergency: boolean; chosen: number; subscribers: number; already_closed: boolean };
+export type Closure = { date: string; reason: string; is_emergency: boolean };
+export const closurePreview = async (date: string) => must(await supabase.rpc('chef_closure_preview', { p_date: date })) as ClosurePreview;
+export const chefClosures = async () => ((must(await supabase.rpc('chef_closures')) as Closure[]) ?? []);
+export const closeKitchen = async (date: string, reason: string, confirmShortNotice: boolean) =>
+  must(await supabase.rpc('chef_create_closure', { p_date: date, p_reason: reason, p_confirm_emergency: confirmShortNotice })) as
+    { orders_cancelled: number; refund_amount: number; subscribers_told: number; emergency: boolean };
+export const reopenKitchen = async (date: string) => must(await supabase.rpc('chef_remove_closure', { p_date: date })) as { subscribers_told: number };

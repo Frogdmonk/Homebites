@@ -9,9 +9,9 @@ import type { KuttiState } from '@/brand/svgs';
 import { C, F, S } from '@/theme/tokens';
 
 const SLIDES: { k: KuttiState; title: string; body: string }[] = [
-  { k: 'welcome', title: 'Lunch from home, every weekday', body: 'Hi, I\'m Kutti! I bring fresh, home-cooked lunch to your desk.' },
-  { k: 'thinking', title: 'Pick tomorrow\'s meal by 9 PM', body: 'Every evening at 7 PM I show you tomorrow\'s menu. Add meals and pay by UPI in seconds.' },
-  { k: 'celebration', title: 'Your first lunch is on us', body: 'Sign up, pin your office on the map, and your first meal is free. 🎁' },
+  { k: 'welcome', title: 'Lunch from home, every weekday', body: 'Hi, I’m Kutti! Home chefs near you cook fresh lunch, and I bring it to your desk.' },
+  { k: 'thinking', title: 'Choose today’s lunch each morning', body: 'Your chef posts today’s menu in the morning. Pick your dish by the cutoff (usually 10:30 AM), or skip the day and keep the meal.' },
+  { k: 'celebration', title: 'One weekly package, no daily payments', body: 'Pay once by UPI for the week. Cancel any time: unused meals go back to your UPI. 💛' },
 ];
 
 export default function Welcome() {

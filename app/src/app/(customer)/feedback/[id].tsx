@@ -49,7 +49,7 @@ export default function Feedback() {
 
   if (done) {
     return (
-      <Screen header={<TopBar title="Thank you" />} footer={<Button label="Back" onPress={() => router.back()} />}>
+      <Screen header={<TopBar title="Rate your lunch" />} footer={<Button label="Back" onPress={() => router.back()} />}>
         <View style={{ alignItems: 'center', gap: S.md, marginTop: S.xxl }}>
           <Kutti state="thank-you" height={210} />
           <T v="display" center>Thank you! ❤️</T>
@@ -60,7 +60,8 @@ export default function Feedback() {
   }
 
   return (
-    <Screen header={<TopBar title="Rate your lunch" sub={order?.chef?.kitchen_name} />}
+    // (the header keeps one shape: a custom two-line title appearing / disappearing can crash iOS's navigation bar)
+    <Screen header={<TopBar title="Rate your lunch" />}
       footer={<Button label={rated.length > 1 ? `Post ${rated.length} reviews` : 'Post review'} onPress={send} loading={busy} disabled={!rated.length} />}>
       <View style={{ alignItems: 'center' }}>
         <Kutti state={avg >= 4.5 ? 'celebration' : avg >= 3.5 ? 'excited' : avg >= 2.5 ? 'happy' : avg >= 1.5 ? 'oops' : avg ? 'sad' : 'thinking'} height={140} />

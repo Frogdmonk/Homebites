@@ -17,6 +17,10 @@ import { rupees } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { C, CONT, F, R, S, SHADOW } from '@/theme/tokens';
 
+// One header for the whole life of this sheet. Adding or removing a custom (two-line) title on a native modal while it's
+// open can crash iOS's navigation bar (the app closed on the thank-you step), so the header never changes shape here.
+const HEADER = <TopBar title="Cancel package" />;
+
 const REASONS = ['Moving away', 'Didn’t enjoy the food', 'Too expensive', 'Taking a break', 'Delivery timing', 'Other'];
 
 export default function CancelPackage() {
@@ -57,7 +61,7 @@ export default function CancelPackage() {
 
   if (done) {
     return (
-      <Screen header={<TopBar title="Package cancelled" />} footer={<Button label="Done" onPress={() => router.back()} />}>
+      <Screen header={HEADER} footer={<Button label="Done" onPress={() => router.back()} />}>
         <View style={{ alignItems: 'center', gap: S.md, marginTop: S.xl }}>
           <Kutti state="thank-you" height={200} />
           <T v="display" center>Thank you, {first || 'friend'} 🙏</T>
@@ -72,7 +76,7 @@ export default function CancelPackage() {
   }
 
   return (
-    <Screen header={<TopBar title="Cancel package" sub={sub?.chef.kitchen_name} />}
+    <Screen header={HEADER}
       footer={
         <View style={{ gap: S.sm }}>
           <Button label="Keep my package" onPress={() => router.back()} />
@@ -82,7 +86,7 @@ export default function CancelPackage() {
       <View style={{ alignItems: 'center', gap: S.sm }}>
         <Kutti state="sad" height={160} />
         <T v="h1" center>Leaving already{first ? `, ${first}` : ''}? 🥺</T>
-        <T center color={C.muted}>Here’s exactly what happens if you cancel {sub ? `your ${sub.name}` : 'your package'}.</T>
+        <T center color={C.muted}>Here’s exactly what happens if you cancel {sub ? `your ${sub.name} from ${sub.chef.kitchen_name}` : 'your package'}.</T>
       </View>
 
       {!quote && !error ? <ActivityIndicator color={C.tint} style={{ marginTop: S.lg }} /> : null}

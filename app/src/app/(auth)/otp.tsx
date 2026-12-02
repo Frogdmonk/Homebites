@@ -1,7 +1,9 @@
-// Enter the 6-digit code. On success the root layout routes to register / home / today automatically.
+// Enter the 6-digit code that came on WhatsApp. WhatsApp codes can't be auto-filled from the keyboard like SMS, so
+// there's "Open WhatsApp" and "Paste code" (reads the copied code). On success the root layout routes onwards.
+import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Linking, Pressable, TextInput, View } from 'react-native';
 import { Screen } from '@/components/Screen';
 import { Button, T } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
@@ -31,6 +33,16 @@ export default function Otp() {
     router.replace('/');
   }
 
+  // after tapping "Copy code" in WhatsApp
+  async function paste() {
+    setError(null);
+    const text = await Clipboard.getStringAsync().catch(() => '');
+    const found = text.match(/(?:^|\D)(\d{6})(?:\D|$)/)?.[1] ?? text.replace(/\D/g, '').slice(0, 6);
+    if (found.length !== 6) { setError('Copy the code in WhatsApp first (tap “Copy code”), then paste.'); return; }
+    setCode(found);
+    void verify(found);
+  }
+
   async function resend() {
     setWait(30); setError(null);
     const { error: e } = await supabase.auth.signInWithOtp({ phone: `+91${phone}` });
@@ -40,7 +52,13 @@ export default function Otp() {
   return (
     <Screen footer={<Button label="Verify" onPress={() => verify()} loading={busy} disabled={code.length !== 6} />}>
       <T v="h1">Enter code</T>
-      <T>Sent to <T v="bodyStrong">+91 {phone?.replace(/(\d{5})(\d{5})/, '$1 $2')}</T> · <T v="bodyStrong" color={C.tint} onPress={() => router.back()}>Change</T></T>
+      <T>Sent on WhatsApp to <T v="bodyStrong">+91 {phone?.replace(/(\d{5})(\d{5})/, '$1 $2')}</T> · <T v="bodyStrong" color={C.tint} onPress={() => router.back()}>Change</T></T>
+      <T v="small" color={C.muted}>
+        <T v="small" color={C.tint} style={{ fontFamily: F.bodyBold }} accessibilityRole="link"
+          onPress={() => { Linking.openURL('whatsapp://').catch(() => setError('WhatsApp isn’t installed on this phone.')); }}>Open WhatsApp</T>
+        , find the message from HomeBite and tap “Copy code”. Then come back and paste it.
+      </T>
+      <Button label="Paste code" variant="tinted" onPress={paste} />
       <Pressable onPress={() => input.current?.focus()} accessibilityLabel="One-time code" style={{ flexDirection: 'row', gap: S.sm, justifyContent: 'center' }}>
         {Array.from({ length: 6 }).map((_, n) => (
           <View key={n} style={{ width: 46, height: 56, borderRadius: R.sm + 2, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center',

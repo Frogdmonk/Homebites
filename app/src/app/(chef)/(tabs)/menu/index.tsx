@@ -229,7 +229,7 @@ function Section({ title, mark, dishes, pick, menu, onToggle, onSpecial, onItem 
           return (
             <Fragment key={d.id}>
               {i > 0 ? <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: C.separator, marginLeft: 84 }} /> : null}
-              <View style={{ backgroundColor: sel ? C.aub100 : C.white }}>
+              <View style={{ backgroundColor: sel ? C.aub100 : C.surface }}>
                 <Press onPress={() => onToggle(d.id)} accessibilityRole="checkbox" accessibilityState={{ checked: sel }} accessibilityLabel={`${d.name} on today’s menu`}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: S.md, paddingHorizontal: S.lg, paddingVertical: S.md, minHeight: 72 }}>
                   <DishImage photo={d.photo_url} category={d.category} height={56} radius={14} style={{ width: 56 }} />
@@ -263,7 +263,7 @@ function Section({ title, mark, dishes, pick, menu, onToggle, onSpecial, onItem 
 function Toggle({ on, label, onPress, warn }: { on: boolean; label: string; onPress: () => void; warn?: boolean }) {
   return (
     <Press onPress={onPress} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
-      style={[{ minHeight: 34, paddingHorizontal: 12, borderRadius: R.pill, justifyContent: 'center', backgroundColor: on ? (warn ? C.bad100 : C.tur) : C.white }, CONT]}>
+      style={[{ minHeight: 34, paddingHorizontal: 12, borderRadius: R.pill, justifyContent: 'center', backgroundColor: on ? (warn ? C.bad100 : C.tur) : C.surface }, CONT]}>
       <T style={{ fontFamily: F.bodyBold, fontSize: 13, color: on ? (warn ? C.bad : C.onTur) : C.ink }}>{label}</T>
     </Press>
   );

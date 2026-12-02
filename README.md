@@ -40,6 +40,10 @@ In the dashboard open **SQL Editor** → **New query**, then for each file below
 10b. `supabase/migrations/20261203000011_package_weeks.sql` (choose non-veg days a week + 1–4 weeks when subscribing)
 10c. `supabase/migrations/20261203000012_chef_profile.sql` (a chef's public profile: ratings, menu served, reviews)
 10d. `supabase/migrations/20261204000013_package_cancel_status.sql` then `20261204000014_package_cancel.sql` (customers can cancel a package; unused meals refunded to UPI)
+10e. `supabase/migrations/20261204000015_one_package.sql` (one weekly package at a time, any chef)
+10f. `supabase/migrations/20261205000016_logic_audit.sql` (no changes once cooking starts, meals-expiring reminder)
+10g. `supabase/migrations/20261205000017_missed_days_address_delete.sql` (missed days, 4 PM auto-delivery, package address, delete account)
+10h. `supabase/migrations/20261205000018_chef_closures.sql` (chef days off: close today / a coming day, reopen)
 11. **Development only:** `supabase/seed.sql` (you as owner, 3 test chefs with dishes and menus, HB001–HB005, past orders with reviews). Never run this in production.
 12. **Development only, optional:** `supabase/dev-tools.sql` (free test packages + a test clock, see "Try the daily flow on any day" below). Never run it in production.
 
@@ -137,7 +141,7 @@ The migrations, seed data, business rules and security rules are tested in PGlit
 ```bash
 cd supabase/tests/db
 npm install
-npm test        # 176 checks: weekly packages (8 AM menu, reminders, chef follow-up, cutoff, credits, non-veg limit, skips, add-ons, wallet ledger), nearby chefs, mixed-chef checkout, per-chef cutoffs, refunds, free meal, verified reviews, chef sign-up, payouts, RLS, kitchen-pin privacy
+npm test        # 245 checks: weekly packages (8 AM menu, reminders, chef follow-up, cutoff, credits, non-veg limit, skips, add-ons, wallet ledger), nearby chefs, mixed-chef checkout, per-chef cutoffs, refunds, free meal, verified reviews, chef sign-up, payouts, RLS, kitchen-pin privacy
 ```
 
 ## 4. App checks
@@ -149,25 +153,38 @@ npx expo lint        # lint (incl. React Compiler rules)
 
 ---
 
-## 5. Production SMS: MSG91 + DLT (before launch)
+## 5. Sign-in codes on WhatsApp (before launch)
 
-Indian telecom rules require every business SMS to be registered on a **DLT** platform.
+HomeBite sends the 6-digit sign-in code as a **WhatsApp message** (Meta WhatsApp Cloud API, about ₹0.115 + GST per code in India, no DLT paperwork). Supabase creates and checks the code; the `send-sms` function only delivers it. Twilio is not used: once the hook below is on, Supabase stops sending through Twilio.
 
-1. **MSG91 account** (<https://msg91.com>) → complete KYC.
-2. **DLT registration** (Jio / Airtel / Vi / BSNL DLT portal, or through MSG91's DLT help):
-   - Register your **business entity** (PAN, GST or business proof). You get a **DLT Entity ID**.
-   - Register a **sender ID (header)**, e.g. `HMBITE` (6 letters).
-   - Register an **OTP content template**, e.g.
-     `{#var#} is your HomeBite login code. Do not share it with anyone. - HomeBite`
-     Category: *Service Implicit*. Approval usually takes 1–3 working days.
-3. In MSG91: add the DLT Entity ID, sender ID and approved template → create an **OTP template** with the `##OTP##` variable mapped to the DLT template → copy its **Template ID** and your **Auth key**.
-4. In Supabase (**production project**) → **Edge Functions → Secrets**:
-   - `SMS_MODE` = `msg91`
-   - `MSG91_AUTH_KEY` = your auth key
-   - `MSG91_TEMPLATE_ID` = the OTP template ID
-   - `SEND_SMS_HOOK_SECRET` = the hook secret (as in 1.3)
-5. Remove all **test phone numbers** from the production project.
-6. Sign in once with a real number to confirm the SMS arrives within a few seconds.
+**A. Meta / WhatsApp (one time)**
+1. <https://business.facebook.com> → create (or use) your **Business portfolio**. Meta may ask you to **verify the business** (GST / PAN / utility bill); start early, it can take a few days.
+2. <https://developers.facebook.com> → **My Apps → Create app** → type **Business** → add the **WhatsApp** product → link your business portfolio.
+3. **WhatsApp → API Setup → Add phone number**. Use a number that can receive an SMS or call for verification. A number already used in the WhatsApp Business *app* can be connected too (Meta calls this *coexistence*), or use a new number just for codes. Set the display name **HomeBite**.
+4. Copy the **Phone number ID** (a long number shown under the phone number, not the phone number itself).
+5. **WhatsApp Manager → Message templates → Create template**:
+   - Category **Authentication**, type **One-time passcode**, name **`homebite_otp`**, language **English**.
+   - Code delivery: **Copy code** button. Tick "Add security recommendation" if you like.
+   - Submit; authentication templates are usually approved within minutes.
+6. **Business settings → Users → System users → Add** (role Admin) → **Assign assets**: your app + WhatsApp account (full control) → **Generate token** with the permissions `business_management`, `whatsapp_business_management` and `whatsapp_business_messaging`, expiry **Never**. Copy the token (it is shown once).
+7. Add a payment method in **WhatsApp Manager → Payment settings** (Meta bills the per-message charge).
+
+**B. Supabase (production project)**
+1. **Edge Functions → `send-sms`** → paste the latest [`supabase/functions/send-sms/index.ts`](supabase/functions/send-sms/index.ts) → deploy. **Verify JWT: off.**
+2. **Edge Functions → Secrets**:
+   - `SMS_MODE` = `whatsapp`
+   - `WHATSAPP_TOKEN` = the system-user token (A6)
+   - `WHATSAPP_PHONE_NUMBER_ID` = the Phone number ID (A4)
+   - `WHATSAPP_TEMPLATE` = `homebite_otp` (only if you named it differently: set that name)
+   - `WHATSAPP_TEMPLATE_LANG` = the template's language code: `en` for "English", `en_US` for "English (US)" (default `en`)
+   - `SEND_SMS_HOOK_SECRET` = the hook secret (next step)
+3. **Authentication → Hooks → Send SMS hook → Add** (if not already): type **HTTPS**, URL = the `send-sms` function URL, **Generate secret**, save. The **Phone** provider stays enabled; the hook replaces Twilio, so you can delete the Twilio credentials.
+4. Remove all **test phone numbers** from the production project.
+5. Sign in once with your own real number: the code should arrive in WhatsApp from HomeBite within a few seconds. If not, open **Edge Functions → send-sms → Logs** (errors show the WhatsApp error code, never the code itself).
+
+**Development:** leave `SMS_MODE` unset. Nothing is sent; sign in with the test numbers (`919000000001…`, code `123456`). This costs nothing.
+
+**Optional SMS backup (MSG91 + DLT):** for people without WhatsApp. Register on DLT (entity, sender ID like `HMBITE`, OTP template `{#var#} is your HomeBite login code. Do not share it with anyone. - HomeBite`, category *Service Implicit*), create an MSG91 OTP template mapped to it, then add `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID` and set `SMS_MODE` = `whatsapp,msg91`. Note: Meta accepts a message for any number and fails later if the number isn't on WhatsApp, so the SMS backup only kicks in when Meta refuses the request outright (for example an expired token).
 
 ---
 

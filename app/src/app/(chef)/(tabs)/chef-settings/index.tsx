@@ -16,7 +16,7 @@ import { uploadPhoto } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useAppearance, type AppearancePref } from '@/lib/theme';
 import { chefMe, kitchenLoad, type ChefMe } from '@/lib/chef';
-import { ask } from '@/lib/confirm';
+import { ask, inform } from '@/lib/confirm';
 import { friendlyError } from '@/lib/errors';
 import { haptic } from '@/lib/haptics';
 import { supabase } from '@/lib/supabase';
@@ -137,6 +137,10 @@ export default function KitchenSettings() {
         </ListSection>
       ) : null}
 
+      <ListSection header="Days off" footer="Close your kitchen for a day. Subscribers are told; chosen lunches are refunded to their Kutti Wallet and everyone else’s meal is saved.">
+        <ListRow icon="close" title="Close the kitchen for a day" onPress={() => router.push('/closures' as Href)} />
+      </ListSection>
+
       <ListSection header="Appearance" footer="System follows your phone's light or dark setting.">
         <ListRow title="Theme">
           <View style={{ marginTop: S.sm }}>
@@ -161,6 +165,10 @@ export default function KitchenSettings() {
 
       <ListSection>
         <ListRow title="Sign out" destructive chevron={false} onPress={async () => { if (await ask('Sign out?', 'You can sign in again with your phone number.', 'Sign out', 'Cancel', true)) signOut(); }} />
+      </ListSection>
+      <ListSection footer="Your subscribers and payouts are settled first, so HomeBite deletes chef accounts for you, usually within 2 working days.">
+        <ListRow title="Delete my account" destructive chevron={false} onPress={() => inform('Delete your chef account',
+          'Message HomeBite on WhatsApp with “Delete my chef account”. We’ll settle your subscribers and payouts, then delete your kitchen, dishes and details.')} />
       </ListSection>
     </Screen>
     </TabScene>

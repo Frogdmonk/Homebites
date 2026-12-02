@@ -2,8 +2,10 @@
 // plans, with the chef's price) and how many weeks (1–4). Weekly price × weeks; lunches, a shared non-veg pool and
 // skips (2 a week) scale with the weeks. One UPI payment; the server prices it again (buy_package) and it starts
 // the next weekday after payment.
-import { router, useLocalSearchParams, type Href } from 'expo-router';
-import { useEffect, useState } from 'react';
+// One package at a time (any chef): if you already have one, Kutti explains and offers to cancel it first (the
+// server enforces it too: one_package_at_a_time).
+import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/Chef';
@@ -13,11 +15,11 @@ import { ListRow, ListSection } from '@/components/List';
 import { Press } from '@/components/Press';
 import { Screen, TopBar } from '@/components/Screen';
 import { Banner, Button, FoodMark, Segmented, T } from '@/components/ui';
-import { getAddresses, getSettings, packageChefs, type Address, type PackageChef, type Plan, type PublicSettings } from '@/lib/api';
+import { getAddresses, getSettings, myPackages, packageChefs, type Address, type PackageChef, type Plan, type PublicSettings, type Subscription } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useCurtain } from '@/lib/curtain';
 import { friendlyError } from '@/lib/errors';
-import { clock12, dayName, rupees, shortDate } from '@/lib/format';
+import { clock12, dayName, rupees, shortDate, placeName } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { supabase } from '@/lib/supabase';
 import { C, CONT, F, R, S, SHADOW } from '@/theme/tokens';
@@ -39,20 +41,22 @@ export default function PackageBuy() {
   const [win, setWin] = useState<string | null>(profile?.preferred_window_start ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [current, setCurrent] = useState<Subscription | null>(null);   // the package you already have (any chef)
 
-  useEffect(() => {
+  // (re)loads on focus: coming back from cancelling your current package unlocks buying here
+  useFocusEffect(useCallback(() => {
     let live = true;
     (async () => {
-      const [st, addrs] = await Promise.all([getSettings(), getAddresses()]);
+      const [st, addrs, mine] = await Promise.all([getSettings(), getAddresses(), myPackages().catch(() => [] as Subscription[])]);
       const a = addrs.find((x) => x.id === profile?.default_address_id && x.in_range) ?? addrs.find((x) => x.in_range) ?? null;
       const chefs = a ? await packageChefs(a.id) : [];
       const ch = chefs.find((x) => x.chef.id === chefId) ?? null;
       if (!live) return;
-      setS(st); setAddress(a); setC(ch);
+      setS(st); setAddress(a); setC(ch); setCurrent(mine.find((x) => x.status === 'active') ?? null);
       setWin((w) => w ?? st.lunch_windows[0]?.start ?? null);
     })().catch((e) => { if (live) setError(friendlyError(e)); });
     return () => { live = false; };
-  }, [chefId, profile?.default_address_id]);
+  }, [chefId, profile?.default_address_id]));
 
   const options = [...(c?.plans ?? [])].sort((a, b) => a.nonveg_meals - b.nonveg_meals || a.price - b.price);
   const plan = options.find((p) => p.id === planSel) ?? options[0] ?? null;
@@ -90,10 +94,26 @@ export default function PackageBuy() {
     <Screen header={<TopBar title="Choose your package" sub={c.chef.kitchen_name} />}
       footer={
         <View style={{ gap: S.xs }}>
-          <Button label={c.full ? 'This kitchen is full right now' : `Pay ${rupees(total)} · ${weeks} ${weeks === 1 ? 'week' : 'weeks'}`} onPress={buy} loading={busy} disabled={!address || c.full} />
-          {__DEV__ ? <Button label="🧪 Subscribe free (test only)" variant="text" onPress={freeTest} loading={busy} disabled={!address || c.full} /> : null}
+          {current ? (
+            current.chef.id === c.chef.id
+              ? <Button label="Back to my package" onPress={() => router.navigate('/home' as Href)} />
+              : <Button label={`Cancel my ${current.chef.kitchen_name} package`} variant="secondary" onPress={() => router.push({ pathname: '/package-cancel', params: { id: current.id } })} />
+          ) : (
+            <>
+              <Button label={c.full ? 'This kitchen is full right now' : `Pay ${rupees(total)} · ${weeks} ${weeks === 1 ? 'week' : 'weeks'}`} onPress={buy} loading={busy} disabled={!address || c.full} />
+              {__DEV__ ? <Button label="🧪 Subscribe free (test only)" variant="text" onPress={freeTest} loading={busy} disabled={!address || c.full} /> : null}
+            </>
+          )}
         </View>
       }>
+      {/* one package at a time: Kutti explains before anything else */}
+      {current ? (
+        <KuttiBubble state="thinking" title="One package at a time 🍱"
+          body={current.chef.id === c.chef.id
+            ? `You already have a package with ${first}, until ${shortDate(current.end_date)}. You can buy the next one when it ends.`
+            : `You have a package with ${current.chef.kitchen_name} until ${shortDate(current.end_date)}. To switch to ${first}, cancel that one first: unused meals go back to your UPI.`} />
+      ) : null}
+
       {/* summary: everything you're buying, updated live */}
       <View style={[{ backgroundColor: C.surface, borderRadius: R.xl, padding: S.xl, gap: S.sm, alignItems: 'center' }, CONT, SHADOW.e2]}>
         <Avatar name={c.chef.name} photo={c.chef.photo_url} size={64} ring />
@@ -145,7 +165,7 @@ export default function PackageBuy() {
         </View>
       </ListSection>
       <ListSection header="Deliver to">
-        <ListRow icon="pin" title={address ? [address.building, address.formatted_address].filter(Boolean).join(', ') : 'Add an address'} onPress={() => router.push('/addresses')} />
+        <ListRow icon="pin" title={address ? [address.building, placeName(address.formatted_address)].filter(Boolean).join(', ') : 'Add an address'} onPress={() => router.push('/addresses')} />
       </ListSection>
 
       <KuttiBubble state="winking" title="Good to know" body="Packages can’t be cancelled, but meals you don’t use stay yours for 2 weeks after the package ends. If your chef can’t deliver, the meal’s value goes to your Kutti Wallet." />
@@ -170,7 +190,7 @@ function PackageSheet({ open, options, selected, onClose, onPick }: { open: bool
             return (
               <Press key={p.id} onPress={() => onPick(p.id)} scaleTo={0.99} accessibilityRole="radio" accessibilityState={{ selected: on }}
                 accessibilityLabel={`${p.name}, ${optTitle(p)}, ${rupees(p.price)} a week`}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: S.md, paddingHorizontal: S.lg, minHeight: 68, borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: C.separator, backgroundColor: on ? C.aub100 : C.white }}>
+                style={{ flexDirection: 'row', alignItems: 'center', gap: S.md, paddingHorizontal: S.lg, minHeight: 68, borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: C.separator, backgroundColor: on ? C.aub100 : C.surface }}>
                 <FoodMark kind={p.nonveg_meals ? 'non_veg' : 'veg'} size={16} />
                 <View style={{ flex: 1, paddingVertical: S.sm }}>
                   <T v="title" style={{ fontSize: 16 }} numberOfLines={1}>{p.name}</T>

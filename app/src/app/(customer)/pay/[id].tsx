@@ -23,7 +23,7 @@ const getCheckout = async (id: string) => (await supabase.from('checkouts').sele
 type Phase = 'loading' | 'checkout' | 'test' | 'confirming' | 'slow' | 'not_finished' | 'failed' | 'error';
 
 const PAY_ERRORS: Record<string, string> = {
-  order_not_payable: 'This order closed before it was paid (the payment window or the 9 PM cutoff passed). Nothing was charged. Please order again.',
+  order_not_payable: 'This payment link closed before it was paid. Nothing was charged. Please start again.',
   payments_not_configured: 'Payments aren’t switched on yet. (Owner: add the Razorpay keys, or PAYMENTS_MODE=test for development. See README → Payments.)',
   provider_error: 'The payment service didn’t answer. Please try again in a minute.',
   order_not_found: 'We couldn’t find that order.',
