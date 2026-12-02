@@ -101,7 +101,7 @@ function hostFor(o: { first: string; sub: Subscription | null; day: PackageDay |
       return { mood: 'order-confirmed', line: `${dish ?? 'Lunch'} it is! Great choice, ${o.first} 💛`, extras: tips };
     case 'delivered': case 'resolved': return { mood: 'thank-you', line: 'Enjoy your lunch! Tell me how it was later ⭐', extras: tips };
     case 'skipped': return { mood: 'winking', line: 'Day off? No worries, your meal is saved for later 💛', extras: tips };
-    case 'unconfirmed': return { mood: 'sad', line: 'We missed today’s pick. No meal was used. See you tomorrow!', extras: tips };
+    case 'unconfirmed': return { mood: 'sad', line: 'We missed today’s pick. No meal was used. See you at the next lunch!', extras: tips };
     case 'cancelled': return { mood: 'sad', line: `${chef}’s kitchen is closed today. The meal’s value is in your Kutti Wallet 💛`, extras: tips };
     default: return { mood: 'happy', line: `Hi ${o.first}!`, extras: tips };
   }

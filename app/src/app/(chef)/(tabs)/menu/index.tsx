@@ -182,7 +182,7 @@ function Status({ menu, board, waiting, nowMs, closed }: { menu: ChefMenuDay; bo
         <KuttiFace state={closed ? 'sad' : 'cooking'} size={60} live />
         <View style={{ flex: 1, gap: 2 }}>
           <T style={{ fontFamily: F.display, fontSize: 21, lineHeight: 26, color: C.ink }}>{closed ? 'Too late for today' : 'What’s cooking today?'}</T>
-          <T v="caption">{closed ? `Choices closed at ${ist(menu.cutoff_at)}. Post tomorrow morning.` : `${waiting} ${waiting === 1 ? 'subscriber is' : 'subscribers are'} waiting · choices close ${ist(menu.cutoff_at)} (${timeLeft(left)})`}</T>
+          <T v="caption">{closed ? `Choices closed at ${ist(menu.cutoff_at)}. Post the next menu on the next weekday morning.` : `${waiting} ${waiting === 1 ? 'subscriber is' : 'subscribers are'} waiting · choices close ${ist(menu.cutoff_at)} (${timeLeft(left)})`}</T>
         </View>
       </View>
     );

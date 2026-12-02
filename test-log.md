@@ -56,4 +56,10 @@ Checked and fine at 360 dp: welcome, Kutti tab (centred chef shelf), package lun
 | 12 | Chef days off | No way in the app for a chef to say "I'm sick today" (the database could close a kitchen, the app couldn't; the 8:30 nudge even told chefs to close) | Chef → Today → "Not cooking today?" / Kitchen → Days off — migration 018 |
 | 13 | Closures + packages | Closing a kitchen only handled lunches already chosen: subscribers who hadn't chosen weren't told and their day wasn't protected; Home said "waiting for the menu" | Unchosen days removed, everyone told at once, package runs a weekday longer; Home shows "closed today" — 018 |
 
-Database tests: **245 passing** (44 new this round). Screens round 2 still to capture once sign-in works again (#1).
+| 14 | Chef messages | Chefs had **no inbox**: new subscribers, cancellations (with reason), "not received" reports, reviews, the 8:30 menu nudge and address changes were invisible until push notifications exist | Chef → Today → **Messages** (unread count), tap leads to the right screen |
+| 15 | Wording | "See you tomorrow!" (customer) and "Post tomorrow morning" (chef) are wrong on Fridays | "See you at the next lunch!" / "…the next weekday morning" |
+| 16 | Chef Earnings | Header counted "delivered orders" | "N lunches delivered" |
+
+Code review of the not-yet-captured screens (chef Menu / Earnings / Days off / Messages, customer package buy / address picker / dish detail): hard-coded colours only on purple hero cards (fine in both themes); no old-model text left on reachable screens (the pay-per-meal `ChefHeader` is unused).
+
+Database tests: **245 passing** (44 new this round). **Still blocked:** signed-in screenshots and dark mode need the Supabase test numbers back (#1). Screens round 2 still to capture once sign-in works again (#1).

@@ -39,14 +39,16 @@ export default function ChefToday() {
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
+  const [unread, setUnread] = useState(0);
 
   const load = useCallback(() => {
     let live = true;
     (async () => {
       const [s, me] = await Promise.all([getSettings(), chefMe()]);
       const date = s.today;   // same-day menus: the board is always today
-      const [board, run, menu] = await Promise.all([packageBoard(date), deliveryRun(date), chefMenu(date)]);
-      if (live) { setData({ s, me, date, board, run, published: menu.published }); setError(null); }
+      const [board, run, menu, inbox] = await Promise.all([packageBoard(date), deliveryRun(date), chefMenu(date),
+        supabase.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null)]);
+      if (live) { setData({ s, me, date, board, run, published: menu.published }); setUnread(inbox.count ?? 0); setError(null); }
     })().catch((e) => { if (live) setError(friendlyError(e)); }).finally(() => { if (live) setRefreshing(false); });
     return () => { live = false; };
   }, []);
@@ -163,6 +165,8 @@ export default function ChefToday() {
       {b && b.counts.confirmed > 0 ? <Progress b={b} busy={busy} onStage={stage} /> : null}
 
       <ListSection>
+        <ListRow icon="bell" title="Messages" subtitle={unread ? `${unread} new: subscribers, reviews, reminders` : 'Subscribers, cancellations, reviews, reminders'}
+          value={unread ? String(unread) : undefined} onPress={() => router.push('/messages')} />
         <ListRow icon="user" title="Subscribers & non-veg this week" subtitle="Meals left, non-veg used, skips" onPress={() => router.push('/subscribers')} />
         <ListRow icon="close" title="Not cooking today?" subtitle="Sick, festival, family function: close for a day" onPress={() => router.push('/closures')} />
       </ListSection>

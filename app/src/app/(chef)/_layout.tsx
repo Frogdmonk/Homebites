@@ -21,6 +21,7 @@ export default function ChefLayout() {
         <Stack.Screen name="library" options={{ title: 'Library' }} />
         <Stack.Screen name="pricing" options={{ title: '' }} />
         <Stack.Screen name="closures" options={{ title: 'Days off' }} />
+        <Stack.Screen name="messages" options={{ title: 'Messages' }} />
       </Stack>
     </CurtainProvider>
   );

@@ -47,7 +47,7 @@ export default function Earnings() {
           <LinearGradient colors={GRAD.hero} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }} style={[HERO_EDGE, { borderRadius: R.xl, padding: S.xl, gap: 4 }, CONT, SHADOW.e3]}>
             <T v="caption" color={C.creamOnAub} style={{ fontFamily: F.bodyBold }}>{shortDate(period.from)} – {shortDate(period.to)}</T>
             <T style={{ fontFamily: F.display, fontSize: 44, lineHeight: 50, color: C.white }}>{rupees(money.amount)}</T>
-            <T v="callout" color={C.creamOnAub}>{money.orders} delivered {money.orders === 1 ? 'order' : 'orders'}{money.free_meals ? ` · ${money.free_meals} free meals given` : ''}</T>
+            <T v="callout" color={C.creamOnAub}>{money.orders} {money.orders === 1 ? 'lunch' : 'lunches'} delivered{money.free_meals ? ` · ${money.free_meals} free meals given` : ''}</T>
           </LinearGradient>
           <ListSection header="How it adds up" footer="Delivery charges are all yours. Commission applies to food only.">
             <ListRow title="Food" value={rupees(money.food_total)} />

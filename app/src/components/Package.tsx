@@ -332,7 +332,7 @@ export function TodayHero({ sub, msLeft, day, kuttiPick, onSkip }: { sub: Subscr
 
   const map: Record<string, { title: string; body: string; icon: 'refresh' | 'info' | 'close' }> = {
     skipped: { title: 'Skipped today', body: msLeft > 0 ? 'Your meal stays in your package. Tap to choose a dish instead.' : 'Your meal stays in your package.', icon: 'refresh' },
-    unconfirmed: { title: 'Not chosen today', body: 'No meal was used. See you tomorrow!', icon: 'info' },
+    unconfirmed: { title: 'Not chosen today', body: 'No meal was used. See you at the next lunch!', icon: 'info' },
     cancelled: { title: 'Kitchen closed today', body: 'The meal’s value is in your Kutti Wallet.', icon: 'close' },
   };
   const v = map[t.status] ?? { title: 'Today', body: '', icon: 'info' as const };
